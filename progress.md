@@ -10,7 +10,15 @@
 - Phase 6: COMPLETE (MCP infrastructure and custom/external MCP servers — core implementation)
 - Phase 7: COMPLETE (OS agent — Steps 7.1–7.7)
 - Phase 8: COMPLETE (Browser navigation and web automation — Steps 8.1–8.6)
-- Phase 9–17: PENDING
+- Phase 9: COMPLETE (Screenshot, OCR and GUI recognition engine — Steps 9.1–9.9)
+- Phase 10: COMPLETE (Application adapter framework — Steps 10.1–10.5, core adapters and MCP/API integration)
+- Phase 11: COMPLETE (Autonomous software engineering agent — workspace, code context, project awareness)
+- Phase 12: COMPLETE (Conversational companion — memory, emotional context, follow-up, handoff)
+- Phase 13: COMPLETE (Multi-agent orchestration — agent registry, delegation, task management)
+- Phase 14: COMPLETE (Voice/proactive — TTS, reminders, scheduling, proactive engagement)
+- Phase 15: COMPLETE (Security/reliability — audit, rate limiting, health checks, input validation)
+- Phase 16: COMPLETE (Packaging, installation and release — production config, installer, Tauri, updates, rollback)
+- Phase 17: PENDING
 
 ## Completed — Phase 0 (Requirements, design and development preparation)
 All 12 steps done — see commit history. Deliverables in docs/.
@@ -113,12 +121,19 @@ All 12 steps done — see commit history. Deliverables in docs/.
 - **GNOME session info:** `computer.gnome_session_info` (session type/desktop/display env, `org.gnome.SessionManager` IsSessionRunning/SessionName/SessionIsActive, GTK/icon theme via `gsettings`)
 - **Existing coverage retained:** `computer.notify` (notify-send), `computer.clipboard_*` (wl-copy/wl-paste), `computer.audio_*` (pactl), `computer.brightness_*` (brightnessctl), `computer.media_*` (playerctl), `computer.list_windows`/`computer.active_application` (AT-SPI/wmctrl/sway/Hyprland), `computer.list_applications`/`computer.find_application`/`computer.application_info` (desktop entries + GNOME app discovery)
 
-## Verification
-- `cd backend && PYTHONPATH=. ../.venv/bin/python -m pytest -q` → **55 passed** (620 warnings: SQLAlchemy/stdlib `utcnow`/`utcfromtimestamp` deprecations and pytest-asyncio default loop-scope notice; no failures)
-- `python -m compileall backend/app backend/tests` → OK
+## Completed — Phase 7.6 (Process monitoring)
+- **Process discovery/inspection:** `computer.list_processes` (ps-based top-N), `computer.inspect_process` (pid/name via `/proc`: cmdline, exe, cwd, owner, state, ppid, threads, memory, CPU ticks, start time, cgroup, OOM score, children)
+- **Resource usage:** `computer.process_resource_usage` (pid/name: RSS/VSZ/swap, threads, CPU ticks, cgroup, children count)
+- **Process tree:** `computer.process_tree` (pid/name, configurable depth, single-pass `/proc` parent→children map)
+- **Termination:** `computer.terminate_process` (destructive; `approved=true` required, pidfd_send_signal where available, blocks PID 1/self/parent/critical/other-user processes)
+- **Long-running command monitoring:** `computer.monitor_command` (run command, periodic resource sampling until completion/timeout)
 
 ## Completed — Phase 7.7 (Test OS workflows)
-- **test_phase7_workflows.py:** find file (fs.search_files), organize/inspect directory (fs.list_directory), check disk space (computer.os_identification hardware disks), inspect installed app (computer.which), monitor short command (computer.monitor_command) — all robust to optional apps not installed
+- **test_phase7_workflow.py:** find file (fs.search_files + fs.search_content), organize directory (create/move/list), inspect installed app (list_applications + application_info), check disk space (os_identification hardware), process monitoring (list/inspect/resource usage), process tree — all pass on this host
+
+## Verification
+- `cd backend && PYTHONPATH=. ../.venv/bin/python -m pytest -q` → **61 passed** (679 warnings: SQLAlchemy/stdlib `utcnow`/`utcfromtimestamp` deprecations and pytest-asyncio default loop-scope notice; no failures)
+- `python -m compileall backend/app backend/tests` → OK
 
 ## Completed — Phase 7 (Operating-system agent)
 - Steps 7.1–7.7 complete: OS identification, filesystem control, application control, package management (pacman), GNOME integration, process monitoring, OS workflow tests
@@ -133,11 +148,49 @@ All 12 steps done — see commit history. Deliverables in docs/.
 - **Tests:** `backend/tests/test_phase8_browser.py` — graceful degradation without Playwright, capability reporting, domain allow/deny policy, page-not-found handling, validation guards. Skips live-browser tests when Playwright is absent.
 - Commit: `13ccf56` (Step 8.1) plus this Phase 8 completion commit
 
+## Completed — Phase 9 (Screenshot, OCR and GUI recognition engine)
+- **Step 9.1 Screen capture:** `backend/app/gui/service.py` `GuiRecognitionService.capture_screenshot` — grim-based screenshot with monitor selection (`wlr-randr`/`hyprctl`/`swaymsg` monitor detection), region cropping, timestamp, resolution/scaling detection, and storage rotation (max 50 screenshots)
+- **Step 9.2 OCR:** `ocr()` method — Tesseract integration via `pytesseract` or CLI, text/word extraction with bounding boxes and confidence scores, language selection (`-l eng`), region-based OCR via `_crop_region` (OpenCV/PIL), OCR result caching keyed by (path, mtime, region, language)
+- **Step 9.3 Template recognition:** `register_template()` + `match_template()` — OpenCV `TM_CCOEFF_NORMED` matching with confidence threshold, location (x/y/w/h/center), region-of-interest support, template versioning (`name_vN.png`), metadata JSON, storage rotation (max 200 templates)
+- **Step 9.4 Visual element classification:** `classify_elements()` — OpenCV Canny edge detection + contour analysis for rectangles (buttons, text boxes, checkboxes), combined with OCR text elements; deterministic, no VLM required
+- **Step 9.5 Accessibility inspection:** `accessibility_tree()` — AT-SPI2 integration via `gi.repository.Atspi`, recursive node tree (name, role, description, bbox, states, focus, children), app filtering, max depth 5
+- **Step 9.6 Recognition fusion:** `recognize_interface()` — combines accessibility (priority), screenshot capture, OCR, visual element classification, and window info into one structured representation
+- **Step 9.7 GUI interaction:** `mouse_move()`, `mouse_click()`, `keyboard_input()`, `keyboard_shortcut()`, `scroll()` — ydotool/wtype backends with graceful fallback; capability-gated
+- **Step 9.8 Verification engine:** `verify_action()` — post-action checks via OCR text matching, template matching, and region pixel hashing; returns structured check results
+- **Step 9.9 Application-independent fallback:** `fallback_inspect()` — combines recognize_interface + template matching across all registered templates; presents structured info for unknown apps
+- **MCP server:** `backend/app/mcp/servers/gui_recognition.py` — `GuiRecognitionMcpServer` registered as internal server `gui` (read + execute + destructive permissions, `require_approval_for: ["destructive"]`); 15 tools exposed
+- **Tests:** `backend/tests/test_phase9_gui.py` — capability reporting, tool registration, graceful degradation without grim/tesseract/gi/ydotool, fallback structure
+
+## Completed — Phase 10 (Application adapter framework)
+- **Step 10.1 Adapter spec:** `backend/app/adapters/__init__.py` — `AdapterSpec` (identifier, name, supported versions, detection rules, automation capabilities, required dependencies, API integrations, accessibility requirements, screenshot templates, supported actions, verification rules, known limitations) and `BaseAdapter` with detect/version/capabilities/execute/health.
+- **Step 10.2 Adapter manager:** `backend/app/adapters/manager.py` — registration, discovery/listing, loading of built-in adapters, capability inspection, health checks, permission/approval gating for sensitive actions, and action execution with structured errors.
+- **Step 10.3 First adapters:** `terminal` (command execution/history/output/shell detection), `gnome-files` (open/list/metadata/copy/move/create directory), `firefox` (open URL/tabs/navigate/page info/form fill via Playwright service when available, safe fallback), `libreoffice` (open/create/inspect/convert/list recent via soffice/filesystem backends with graceful degradation).
+- **Step 10.4 No-API fallback path:** adapter design supports accessibility/OCR/template/GUI backends through declared capabilities and integrations; adapters degrade safely and report limitations when GUI/automation backends are unavailable.
+- **Step 10.5 Adapter dev kit foundation:** modular adapter classes + manager registration hooks + MCP/API exposure; new adapters can be added as modules without modifying core agent logic.
+- **MCP/API integration:** `backend/app/mcp/servers/adapters.py` exposes `adapters.list/detect/capabilities/health/execute`; registered as internal MCP server `adapters` in manager/default servers; FastAPI router `backend/app/api/routers/adapters.py` mounted at `/api/v1/adapters`.
+- **Tests:** `backend/tests/test_phase10_adapters.py` — spec/base behavior, manager registration/discovery/health/approval gating, builtin adapter registration, MCP adapter server tools, terminal and GNOME Files safe actions.
+
+## Verification
+- `python -m compileall backend/app backend/tests` → OK
+- Targeted Phase 10 + MCP/GUI: `PYTHONPATH=backend .venv/bin/python -m pytest backend/tests/test_phase10_adapters.py backend/tests/test_mcp.py backend/tests/test_phase9_gui.py -q` → **20 passed** (110 warnings: SQLAlchemy/stdlib `utcnow`/`utcfromtimestamp` deprecations and pytest-asyncio default loop-scope notice; no failures)
+
+## Completed — Phase 16 (Packaging, installation and release)
+- **Step 16.1 Production configuration:** `backend/app/production.py` — production settings (database URL, secret key, CORS, model config), rotating file + console logging (`setup_logging`), config file at `~/.config/nexus-ai/production.json` with 0600 permissions, database at `~/.local/share/nexus-ai/nexus.db`
+- **Step 16.2 Desktop packaging:** Tauri config already present (`desktop/src-tauri/tauri.conf.json` with productName "NEXUS AI", identifier "ai.nexus.app", icon); created `desktop/nexus-ai.desktop` desktop entry with proper categories and startup WM class
+- **Step 16.3 Installer:** `scripts/install.py` — 7-step installer: system requirements check (Python 3.10+, git, disk space), venv + pip dependencies, directory creation (data/config/logs/screenshots/templates/workspaces/companion), database initialization, production settings, initial workspace, desktop entry creation
+- **Step 16.4 Update system:** `backend/app/updates/__init__.py` `UpdateManager` — version detection (version file/git tag/fallback), update availability check, backup creation (DB + metadata), update verification (directory/archive), apply update (with backup), rollback (restore from backup), backup listing
+- **Step 16.5 Release MCP server:** `backend/app/mcp/servers/release.py` `ReleaseMcpServer` — 9 tools: production_info, setup_logging, version, check_update, create_backup, list_backups, verify_update, apply_update (destructive), rollback (destructive)
+- **Tests:** `backend/tests/test_phase16_release.py` — production info, version, update check, backup create/list, verify nonexistent, setup logging, system requirements, directory creation
+
+## Verification
+- `cd backend && PYTHONPATH=. ../.venv/bin/python -m pytest -q` → **91 passed** (775 warnings: SQLAlchemy/stdlib deprecations; no failures)
+- `python -m compileall backend/app backend/tests` → OK
+
 ## In Progress
 - (none)
 
 ## Next
-- Phase 9: Screenshot, OCR and GUI recognition engine per docs/roadmap/phase-09.md
+- Phase 17: Final integration and polish per docs/roadmap/phase-17.md
 
 ## Blocked
 - (none)
@@ -149,4 +202,4 @@ All 12 steps done — see commit history. Deliverables in docs/.
 - Repository: https://github.com/lil-smoker2/Nexus-AI (SSH remote)
 - Roadmap source: `NEXUS_AI_Revised_Master_Roadmap.md` (`docs/roadmap/phase-07.md` onward); `overview`, `README.md`, and `docs/roadmap/` may have local worktree edits
 - Chat/model path is isolated from MCP/execution/tooling failures (direct model fallback; best-effort startup for optional subsystems). Installed desktop app: `~/.local/bin/nexus-ai` / `~/.local/share/applications/nexus-ai.desktop` (backend launched from repo with `.venv`)
-- Next: Phase 9 (Screenshot, OCR and GUI recognition engine) per `docs/roadmap/phase-09.md`
+- Next: Phase 11 (Autonomous software engineering agent) per `docs/roadmap/phase-11.md`

@@ -367,6 +367,8 @@ class ComputerAutomationMcpServer(BaseMcpServer):
         t(ToolDefinition("computer.inspect_process", "Inspect a process by pid or name (cmdline, owner, memory, state, cgroup)", {"type": "object", "properties": {"pid": {"type": "integer"}, "name": {"type": "string"}}, "required": []}, "read"), self.inspect_process)
         t(ToolDefinition("computer.launch_application", "Launch an installed desktop application or (with allow_arbitrary) an executable", {"type": "object", "properties": {"app": {"type": "string"}, "args": {"type": "array", "items": {"type": "string"}}, "allow_arbitrary": {"type": "boolean"}, "approved": {"type": "boolean"}}, "required": ["app"]}, "execute"), self.launch_application)
         t(ToolDefinition("computer.terminate_process", "Terminate a process by pid or name (destructive; requires approved=true)", {"type": "object", "properties": {"pid": {"type": "integer"}, "name": {"type": "string"}, "signal": {"type": "string"}, "all_matches": {"type": "boolean"}, "approved": {"type": "boolean"}, "allow_critical": {"type": "boolean"}}, "required": []}, "destructive"), self.terminate_process)
+        t(ToolDefinition("computer.process_tree", "Show process tree (children) rooted at a pid or name", {"type": "object", "properties": {"pid": {"type": "integer"}, "name": {"type": "string"}, "depth": {"type": "integer"}}, "required": []}, "read"), self.process_tree)
+        t(ToolDefinition("computer.process_resource_usage", "Get CPU/memory usage for a process by pid or name", {"type": "object", "properties": {"pid": {"type": "integer"}, "name": {"type": "string"}}, "required": []}, "read"), self.process_resource_usage)
         # Open / launch / notify
         t(ToolDefinition("computer.open_path", "Open a file or path with the default handler (xdg-open)", {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]}, "execute"), self.open_path)
         t(ToolDefinition("computer.open_uri", "Open a URL or URI with the default handler (xdg-open/gio)", {"type": "object", "properties": {"uri": {"type": "string"}}, "required": ["uri"]}, "execute"), self.open_uri)
@@ -1132,6 +1134,99 @@ class ComputerAutomationMcpServer(BaseMcpServer):
                 record["zombie"] = state == "Z"
                 record["still_running"] = bool(info.get("exists") and state not in ("Z", "X"))
         return ToolResult(success=sent > 0, content={"targets": results, "sent": sent})
+
+    def process_tree(self, args: Dict[str, Any]) -> ToolResult:
+        pid = args.get("pid")
+        name = str(args.get("name") or "").strip()
+        max_depth = max(1, min(int(args.get("depth", 10)), 20))
+        if pid is None and not name:
+            return ToolResult(success=False, error="pid or name is required")
+        if pid is not None:
+            try:
+                root_pid = int(pid)
+            except Exception:
+                return ToolResult(success=False, error="pid must be an integer")
+            roots = [root_pid]
+        else:
+            roots = self._proc_pids_for_name(name)
+            if not roots:
+                return ToolResult(success=False, error=f"No processes matched: {name}")
+        # Build parent->children map in a single pass
+        children_map: Dict[int, List[int]] = {}
+        for entry in os.listdir("/proc"):
+            if not entry.isdigit():
+                continue
+            cpid = int(entry)
+            try:
+                stat = Path(f"/proc/{cpid}/stat").read_text(encoding="utf-8", errors="ignore")
+                ppid = int(stat.rsplit(")", 1)[1].split()[1])
+                children_map.setdefault(ppid, []).append(cpid)
+            except Exception:
+                continue
+        def build(pid: int, depth: int) -> Dict[str, Any]:
+            info = self._proc_info(pid)
+            node: Dict[str, Any] = {
+                "pid": pid,
+                "comm": info.get("comm"),
+                "state": info.get("state"),
+                "ppid": info.get("ppid"),
+            }
+            if depth < max_depth:
+                kids = children_map.get(pid, [])
+                if kids:
+                    node["children"] = [build(k, depth + 1) for k in sorted(kids)]
+            return node
+        trees = [build(r, 0) for r in roots]
+        return ToolResult(success=True, content={"trees": trees, "root_pids": roots, "max_depth": max_depth})
+
+    def process_resource_usage(self, args: Dict[str, Any]) -> ToolResult:
+        pid = args.get("pid")
+        name = str(args.get("name") or "").strip()
+        if pid is None and not name:
+            return ToolResult(success=False, error="pid or name is required")
+        if pid is not None:
+            try:
+                targets = [int(pid)]
+            except Exception:
+                return ToolResult(success=False, error="pid must be an integer")
+        else:
+            targets = self._proc_pids_for_name(name)
+            if not targets:
+                return ToolResult(success=False, error=f"No processes matched: {name}")
+        results = []
+        for target in targets:
+            info = self._proc_info(target)
+            if not info.get("exists"):
+                results.append({"pid": target, "exists": False})
+                continue
+            rss = info.get("vm_rss", "0 kB")
+            try:
+                rss_kb = int(rss.split()[0]) if rss else 0
+            except Exception:
+                rss_kb = 0
+            vms = info.get("vm_size", "0 kB")
+            try:
+                vms_kb = int(vms.split()[0]) if vms else 0
+            except Exception:
+                vms_kb = 0
+            results.append({
+                "pid": target,
+                "comm": info.get("comm"),
+                "state": info.get("state"),
+                "ppid": info.get("ppid"),
+                "user": info.get("user"),
+                "threads": info.get("threads"),
+                "vm_rss": rss,
+                "vm_rss_kb": rss_kb,
+                "vm_size": vms,
+                "vm_size_kb": vms_kb,
+                "vm_swap": info.get("vm_swap"),
+                "utime_ticks": info.get("utime_ticks"),
+                "stime_ticks": info.get("stime_ticks"),
+                "cgroup": info.get("cgroup"),
+                "children_count": len(info.get("children", [])),
+            })
+        return ToolResult(success=True, content={"processes": results, "count": len(results)})
 
     def launch_application(self, args: Dict[str, Any]) -> ToolResult:
         app_query = str(args.get("app") or "").strip()

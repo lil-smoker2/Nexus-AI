@@ -7,6 +7,15 @@ from .git import GitMcpServer
 from .computer import ComputerAutomationMcpServer
 from .task_memory import TaskMemoryMcpServer
 from .pacman import PacmanMcpServer
+from .gui_recognition import GuiRecognitionMcpServer
+from .adapters import AdaptersMcpServer
+from .adapters import AdaptersMcpServer
+from .coding import CodingAgentMcpServer
+from .companion import CompanionMcpServer
+from .orchestration import OrchestrationMcpServer
+from .voice import VoiceMcpServer
+from .security import SecurityMcpServer
+from .release import ReleaseMcpServer
 
 SERVER_CLASSES = {
     "filesystem": FilesystemMcpServer,
@@ -17,6 +26,14 @@ SERVER_CLASSES = {
     "computer": ComputerAutomationMcpServer,
     "task_memory": TaskMemoryMcpServer,
     "pacman": PacmanMcpServer,
+    "gui": GuiRecognitionMcpServer,
+    "adapters": AdaptersMcpServer,
+    "coding": CodingAgentMcpServer,
+    "companion": CompanionMcpServer,
+    "orchestration": OrchestrationMcpServer,
+    "voice": VoiceMcpServer,
+    "security": SecurityMcpServer,
+    "release": ReleaseMcpServer,
 }
 
 # Playwright-backed browser automation server (optional; requires playwright +
@@ -40,6 +57,7 @@ __all__ = [
     "ComputerAutomationMcpServer",
     "TaskMemoryMcpServer",
     "PacmanMcpServer",
+    "AdaptersMcpServer",
     "HAS_PLAYWRIGHT_SERVER",
 ]
 if HAS_PLAYWRIGHT_SERVER:  # pragma: no cover
