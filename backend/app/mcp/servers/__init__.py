@@ -18,3 +18,29 @@ SERVER_CLASSES = {
     "task_memory": TaskMemoryMcpServer,
     "pacman": PacmanMcpServer,
 }
+
+# Playwright-backed browser automation server (optional; requires playwright +
+# a browser binary). Registered into the manager only when Playwright is truly
+# available (not merely importable), so the backend stays runnable without it.
+try:  # pragma: no cover - playwright not installed in this env
+    from app.browser.service import HAS_PLAYWRIGHT as _BS_HAS_PLAYWRIGHT
+    if _BS_HAS_PLAYWRIGHT:
+        from .playwright_browser import PlaywrightBrowserMcpServer  # noqa: F401
+        SERVER_CLASSES["playwright-browser"] = PlaywrightBrowserMcpServer
+    HAS_PLAYWRIGHT_SERVER = bool(_BS_HAS_PLAYWRIGHT)
+except Exception:  # pragma: no cover
+    HAS_PLAYWRIGHT_SERVER = False
+
+__all__ = [
+    "FilesystemMcpServer",
+    "TerminalMcpServer",
+    "BrowserMcpServer",
+    "DatabaseMcpServer",
+    "GitMcpServer",
+    "ComputerAutomationMcpServer",
+    "TaskMemoryMcpServer",
+    "PacmanMcpServer",
+    "HAS_PLAYWRIGHT_SERVER",
+]
+if HAS_PLAYWRIGHT_SERVER:  # pragma: no cover
+    __all__.append("PlaywrightBrowserMcpServer")

@@ -9,7 +9,7 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.mcp.base import BaseMcpServer, McpServerConfig, ToolResult
-from app.mcp.servers import SERVER_CLASSES
+from app.mcp.servers import SERVER_CLASSES, HAS_PLAYWRIGHT_SERVER
 from app.mcp.external import ExternalMcpServer
 from app.database.session import SessionLocal
 from app.database.repositories.container import Repositories
@@ -30,6 +30,20 @@ DEFAULT_SERVERS = [
     {"name": "task_memory", "server_type": "task_memory", "description": "Task and memory operations", "transport": "internal", "endpoint": "task_memory", "args": [], "permissions": {"allow": ["read", "write", "destructive"]}, "config": {}},
     {"name": "pacman", "server_type": "pacman", "description": "Arch Linux pacman package management (read-only by default; mutating ops disabled)", "transport": "internal", "endpoint": "pacman", "args": [], "permissions": {"allow": ["read", "destructive"]}, "config": {"allow_mutating": False, "require_approval_for": ["destructive"]}},
 ]
+
+# Playwright-backed browser automation is optional: only seed it when Playwright
+# (and a browser binary) is installed, so the backend stays runnable without it.
+if HAS_PLAYWRIGHT_SERVER:  # pragma: no cover - playwright not installed in this env
+    DEFAULT_SERVERS.append({
+        "name": "playwright-browser",
+        "server_type": "playwright-browser",
+        "description": "Playwright/Chromium browser automation (navigation, tabs, profiles)",
+        "transport": "internal",
+        "endpoint": "playwright-browser",
+        "args": [],
+        "permissions": {"allow": ["read", "execute"]},
+        "config": {"headless": True},
+    })
 
 SENSITIVE_KEYS = {"token", "access_token", "refresh_token", "api_key", "apikey", "password", "secret", "client_secret", "authorization", "bearer", "private_key"}
 
