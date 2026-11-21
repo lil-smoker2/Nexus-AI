@@ -110,11 +110,34 @@ export default function App() {
   const toggleSidebar = () => setSidebarCollapsed(!sidebarCollapsed);
   const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark');
 
+  const waitForBackend = useCallback(async (maxWaitMs: number = 15000): Promise<boolean> => {
+    const start = Date.now();
+    const interval = 500;
+    while (Date.now() - start < maxWaitMs) {
+      try {
+        const res = await fetch('http://127.0.0.1:8000/health', { signal: AbortSignal.timeout(2000) });
+        if (res.ok) {
+          return true;
+        }
+      } catch {
+        // backend not ready yet, keep waiting
+      }
+      await new Promise((resolve) => setTimeout(resolve, interval));
+    }
+    return false;
+  }, []);
+
   const handleStartBackend = useCallback(async () => {
     setBackendStatus('starting');
     try {
       const result = await invoke<string>('start_backend');
       if (result === 'started' || result === 'already_running') {
+        const ready = await waitForBackend();
+        if (!ready) {
+          setBackendStatus('disconnected');
+          addNotification({ type: 'error', title: 'Backend failed to start', message: 'Backend did not become reachable on port 8000 in time' });
+          return;
+        }
         setBackendStatus('connected');
         addNotification({ type: 'success', title: 'Backend started', message: 'FastAPI backend is running on port 8000' });
         await fetchApiData();
@@ -126,7 +149,7 @@ export default function App() {
       addNotification({ type: 'error', title: 'Backend failed to start', message: String(e) });
       setBackendStatus('disconnected');
     }
-  }, [addNotification]);
+  }, [addNotification, waitForBackend]);
 
   const handleStopBackend = useCallback(async () => {
     try {
