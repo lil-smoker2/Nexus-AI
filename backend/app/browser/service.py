@@ -19,15 +19,19 @@ import threading
 import time
 import urllib.parse
 import uuid
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, TYPE_CHECKING
 
-try:  # playwright is optional
-    from playwright.async_api import async_playwright
-    from playwright.async_api._generated import (  # type: ignore
+if TYPE_CHECKING:
+    # Real Playwright types for type checkers only; not imported at runtime
+    # when Playwright is absent so the backend keeps working without it.
+    from playwright.async_api._generated import (  # type: ignore[import-not-found]
         Browser as _Browser,
         BrowserContext as _BrowserContext,
         Page as _Page,
     )
+
+try:  # playwright is optional
+    from playwright.async_api import async_playwright  # type: ignore[import-not-found]
     HAS_PLAYWRIGHT = True
 except Exception:  # pragma: no cover - playwright not installed in this env
     async_playwright = None  # type: ignore[assignment]
