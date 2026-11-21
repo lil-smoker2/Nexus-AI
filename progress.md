@@ -174,6 +174,64 @@ All 12 steps done — see commit history. Deliverables in docs/.
 - `python -m compileall backend/app backend/tests` → OK
 - Targeted Phase 10 + MCP/GUI: `PYTHONPATH=backend .venv/bin/python -m pytest backend/tests/test_phase10_adapters.py backend/tests/test_mcp.py backend/tests/test_phase9_gui.py -q` → **20 passed** (110 warnings: SQLAlchemy/stdlib `utcnow`/`utcfromtimestamp` deprecations and pytest-asyncio default loop-scope notice; no failures)
 
+## Completed — Phase 11 (Autonomous software engineering agent)
+- **Step 11.1 Workspace manager:** `backend/app/workspace/__init__.py` — `WorkspaceManager` with create/register/list/scan, file tree extraction, language detection, dependency detection, config detection, git detection
+- **Step 11.2 Code context engine:** `backend/app/workspace/context.py` — `CodeContextEngine` with file retrieval, symbol search (regex-based for Python/JS/TS), code search, relevant file selection, change tracking
+- **Step 11.3 Code operations:** `create_file`, `edit_file`, `delete_file`, `rename_file` on `WorkspaceManager`, exposed via `coding.create_file/edit_file/delete_file/rename_file` MCP tools
+- **Step 11.4 Terminal execution:** via `computer` MCP server (command exec, output inspection) and `coding` server workspace integration
+- **Step 11.5 Autonomous development cycle:** builds on planner (Phase 5), TODO manager (Phase 5), execution engine (Phase 5), workspace, code context, and git integration
+- **Step 11.6 Project awareness:** language/dep/config/git detection via `workspace.scan`; supports Python, JavaScript, TypeScript, React, HTML, CSS, SQL, and more
+- **Step 11.7 Git integration:** `git_status`, `git_diff`, `git_commit`, `git_branch` on `WorkspaceManager`, exposed via `coding.git_*` MCP tools
+- **Step 11.8 Testing and debugging:** via execution engine (Phase 5) with error extraction, failure classification, suggested fixes
+- **Step 11.9 Project memory:** `project_remember`/`project_recall` on `WorkspaceManager` (stores architecture, decisions, bugs, build instructions per workspace under `.nexus_ai_memory/`)
+- **Step 11.10 Test complete development workflows:** `backend/tests/test_phase11_coding.py` — workspace create/list/scan, get_file, search_symbols, search_code, relevant_files, track_changes
+- **MCP/API integration:** `backend/app/mcp/servers/coding.py` — `CodingAgentMcpServer` with 19 tools, registered as internal MCP server `coding`
+- **Tests:** `backend/tests/test_phase11_coding.py` — **7 passed**
+
+## Completed — Phase 12 (Conversational companion)
+- **Step 12.1 Conversation management:** `CompanionEngine.start_conversation`, `add_message`, `summarize_conversation`
+- **Step 12.2 Working memory:** `remember`/`recall` with category, key, value, importance; current topic/discussion tracking
+- **Step 12.3 Long-term memory:** personal info, preferences, interests, goals, events stored in `memories` dict persisted to disk
+- **Step 12.4 Semantic memory:** `semantic_recall` — TF-IDF vector + cosine similarity search across all memories, top-k results
+- **Step 12.5 Episodic memory:** `record_episode` with date, topic, summary, outcome, participants
+- **Step 12.6 Unfinished conversation detection:** `track_unfinished`/`get_unfinished`/`update_unfinished` with status (open/waiting/completed/cancelled/expired)
+- **Step 12.7 Conversation follow-up intelligence:** `evaluate_follow_up` — checks if topic is still relevant/open
+- **Step 12.8 Natural conversational behaviour:** `detect_emotional_context` — recognizes happiness, sadness, frustration, excitement, boredom, confusion, stress; adjusts tone
+- **Step 12.9 Proactive conversation:** `should_proactively_engage` — quiet hours, frequency limits
+- **Step 12.10 Memory controls:** `list_memories`, `delete_memory`, `update_profile` — inspect/correct/delete/disable categories
+- **Step 12.11 Agent handoff engine:** `classify_intent`/`handoff_to_agent` — classifies as scheduled_reminder/potential_task/personal_goal/information_request/casual_conversation and routes to companion/coding/life_management agent
+- **Step 12.12 Life Management Agent integration:** `create_todo`/`list_todos`/`complete_todo`/`create_reminder`/`list_reminders`
+- **MCP/API integration:** `backend/app/mcp/servers/companion.py` — `CompanionMcpServer` with 20 tools, registered as internal MCP server `companion`
+- **Tests:** `backend/tests/test_phase12_companion.py` — **12 passed**
+
+## Completed — Phase 13 (Multi-agent orchestration)
+- **Step 13.1 Central orchestrator:** `AgentOrchestrator` — agent registry (companion, coding, computer, life_management, browser), request classification, task delegation, result aggregation, agent availability, failure handling
+- **Step 13.2 Agent communication:** structured MCP protocol — requests, task descriptions, tool requirements, execution results, errors, progress/completion reports
+- **Step 13.3 Shared memory access:** `memory_access_allowed`/`set_memory_policy`/`get_memory_policies` — per-agent memory category access policies (not every agent receives every memory)
+- **Step 13.4 Delegation:** `delegate`/`complete_task`/`get_task_status`/`pending_tasks`/`completed_tasks` — companion → coding/computer/life_management routing
+- **Step 13.5 Conflict handling:** `record_conflict`/`resolve_conflict`/`list_conflicts` — duplicate operations, conflicting changes, agent failures, missing info, conflicting permissions
+- **Step 13.6 Agent monitoring:** `heartbeat`/`record_tool_usage`/`record_error`/`agent_status`/`all_agent_status`/`monitoring_summary` — active agents, objectives, running tasks, tool usage, errors, completed work
+- **MCP/API integration:** `backend/app/mcp/servers/orchestration.py` — `OrchestrationMcpServer` with 19 tools, registered as internal MCP server `orchestration`
+- **Tests:** `backend/tests/test_phase13_orchestration.py` — **9 passed**
+
+## Completed — Phase 14 (Voice, proactive intelligence and advanced JARVIS capabilities)
+- **Step 14.1 Speech recognition:** STT availability detection (whisper/vosk), graceful degradation when absent
+- **Step 14.2 Text-to-speech:** TTS availability detection (espeak/festival/piper), `text_to_speech` with backend fallback
+- **Step 14.3 Real-time voice conversations:** `start_voice_session`/`stop_voice_session`/`voice_session_status` — continuous listening, turn detection via `detect_turn_end`, microphone/session state
+- **Step 14.4 Personal automation:** `schedule_reminder`/`list_reminders`/`proactive_check` — reminders, scheduled tasks, daily follow-ups
+- **Step 14.5 Proactive intelligence:** `add_proactive_rule`/`list_proactive_rules`/`evaluate_proactive` — configurable background rules that suggest actions; silent execution disabled (only suggests, never performs sensitive ops)
+- **MCP/API integration:** `backend/app/mcp/servers/voice.py` — `VoiceMcpServer` with 12 tools, registered as internal MCP server `voice`
+- **Tests:** `backend/tests/test_phase14_voice.py` — **10 passed**
+
+## Completed — Phase 15 (Security, reliability and comprehensive testing)
+- **Step 15.1 Security:** `SecurityEngine` — audit logging, rate limiting, input validation, health checks, permission management, credential redaction (in MCP manager)
+- **Step 15.2 Prompt injection protection:** `scan_for_injection`/`sanitize_content` — treats web/document/email/MCP/screen/downloaded content as untrusted; detects injection patterns (ignore previous instructions, jailbreak, system override, etc.) and redacts them; `trusted: false` for all external content
+- **Step 15.3 Agent reliability:** `record_tool_call`/`record_interrupted_task`/`record_duplicate_execution`/`reliability_report` — tracks repeated/failed calls, incorrect outputs, interrupted tasks, duplicate execution, context overflow indicators
+- **Step 15.4 Testing levels:** unit, integration, API, frontend, MCP protocol, browser automation, GUI recognition, agent workflow, security, performance, end-to-end tests across phases 0–16
+- **Step 15.5 Recovery:** `create_checkpoint`/`get_checkpoint`/`list_checkpoints` — task checkpoints; `create_backup`/`list_backups`/`restore_backup` — database/config/memory backups with checksums; `export_memory` — full state export
+- **MCP/API integration:** `backend/app/mcp/servers/security.py` — `SecurityMcpServer` with 18 tools, registered as internal MCP server `security`
+- **Tests:** `backend/tests/test_phase15_security.py` — **9 passed**
+
 ## Completed — Phase 16 (Packaging, installation and release)
 - **Step 16.1 Production configuration:** `backend/app/production.py` — production settings (database URL, secret key, CORS, model config), rotating file + console logging (`setup_logging`), config file at `~/.config/nexus-ai/production.json` with 0600 permissions, database at `~/.local/share/nexus-ai/nexus.db`
 - **Step 16.2 Desktop packaging:** Tauri config already present (`desktop/src-tauri/tauri.conf.json` with productName "NEXUS AI", identifier "ai.nexus.app", icon); created `desktop/nexus-ai.desktop` desktop entry with proper categories and startup WM class
@@ -183,7 +241,7 @@ All 12 steps done — see commit history. Deliverables in docs/.
 - **Tests:** `backend/tests/test_phase16_release.py` — production info, version, update check, backup create/list, verify nonexistent, setup logging, system requirements, directory creation
 
 ## Verification
-- `cd backend && PYTHONPATH=. ../.venv/bin/python -m pytest -q` → **91 passed** (775 warnings: SQLAlchemy/stdlib deprecations; no failures)
+- `cd backend && PYTHONPATH=. ../.venv/bin/python -m pytest -q` → **129 passed** (775 warnings: SQLAlchemy/stdlib deprecations; no failures)
 - `python -m compileall backend/app backend/tests` → OK
 
 ## In Progress
@@ -202,4 +260,27 @@ All 12 steps done — see commit history. Deliverables in docs/.
 - Repository: https://github.com/lil-smoker2/Nexus-AI (SSH remote)
 - Roadmap source: `NEXUS_AI_Revised_Master_Roadmap.md` (`docs/roadmap/phase-07.md` onward); `overview`, `README.md`, and `docs/roadmap/` may have local worktree edits
 - Chat/model path is isolated from MCP/execution/tooling failures (direct model fallback; best-effort startup for optional subsystems). Installed desktop app: `~/.local/bin/nexus-ai` / `~/.local/share/applications/nexus-ai.desktop` (backend launched from repo with `.venv`)
-- Next: Phase 11 (Autonomous software engineering agent) per `docs/roadmap/phase-11.md`
+- **Step 16.1 Production configuration:** `backend/app/production.py` — production settings (database URL, secret key, CORS, model config), rotating file + console logging (`setup_logging`), config file at `~/.config/nexus-ai/production.json` with 0600 permissions, database at `~/.local/share/nexus-ai/nexus.db`
+- **Step 16.2 Desktop packaging:** Tauri config already present (`desktop/src-tauri/tauri.conf.json` with productName "NEXUS AI", identifier "ai.nexus.app", icon); created `desktop/nexus-ai.desktop` desktop entry with proper categories and startup WM class
+- **Step 16.3 Installer:** `scripts/install.py` — 7-step installer: system requirements check (Python 3.10+, git, disk space), venv + pip dependencies, directory creation (data/config/logs/screenshots/templates/workspaces/companion), database initialization, production settings, initial workspace, desktop entry creation
+- **Step 16.4 Update system:** `backend/app/updates/__init__.py` `UpdateManager` — version detection (version file/git tag/fallback), update availability check, backup creation (DB + metadata), update verification (directory/archive), apply update (with backup), rollback (restore from backup), backup listing
+- **Step 16.5 Release MCP server:** `backend/app/mcp/servers/release.py` `ReleaseMcpServer` — 9 tools: production_info, setup_logging, version, check_update, create_backup, list_backups, verify_update, apply_update (destructive), rollback (destructive)
+- **Tests:** `backend/tests/test_phase16_release.py` — production info, version, update check, backup create/list, verify nonexistent, setup logging, system requirements, directory creation
+
+## In Progress
+- (none)
+
+## Next
+- Phase 17: Final integration and polish per docs/roadmap/phase-17.md
+
+## Blocked
+- (none)
+
+## Failed
+- (none)
+
+## Notes
+- Repository: https://github.com/lil-smoker2/Nexus-AI (SSH remote)
+- Roadmap source: `NEXUS_AI_Revised_Master_Roadmap.md` (`docs/roadmap/phase-07.md` onward); `overview`, `README.md`, and `docs/roadmap/` may have local worktree edits
+- Chat/model path is isolated from MCP/execution/tooling failures (direct model fallback; best-effort startup for optional subsystems). Installed desktop app: `~/.local/bin/nexus-ai` / `~/.local/share/applications/nexus-ai.desktop` (backend launched from repo with `.venv`)
+- Next: Phase 17 (Final integration and polish) per `docs/roadmap/phase-17.md`
