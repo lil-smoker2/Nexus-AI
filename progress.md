@@ -8,8 +8,9 @@
 - Phase 4: COMPLETE (model integration layer)
 - Phase 5: COMPLETE (planning, TODO and autonomous execution engine)
 - Phase 6: COMPLETE (MCP infrastructure and custom/external MCP servers — core implementation)
-- Phase 7: IN PROGRESS (OS agent — Steps 7.1–7.5 complete)
-- Phase 8–17: PENDING
+- Phase 7: COMPLETE (OS agent — Steps 7.1–7.7)
+- Phase 8: COMPLETE (Browser navigation and web automation — Steps 8.1–8.6)
+- Phase 9–17: PENDING
 
 ## Completed — Phase 0 (Requirements, design and development preparation)
 All 12 steps done — see commit history. Deliverables in docs/.
@@ -113,7 +114,7 @@ All 12 steps done — see commit history. Deliverables in docs/.
 - **Existing coverage retained:** `computer.notify` (notify-send), `computer.clipboard_*` (wl-copy/wl-paste), `computer.audio_*` (pactl), `computer.brightness_*` (brightnessctl), `computer.media_*` (playerctl), `computer.list_windows`/`computer.active_application` (AT-SPI/wmctrl/sway/Hyprland), `computer.list_applications`/`computer.find_application`/`computer.application_info` (desktop entries + GNOME app discovery)
 
 ## Verification
-- `cd backend && PYTHONPATH=. ../.venv/bin/python -m pytest -q` → **34 passed** (608 warnings: SQLAlchemy/stdlib `utcnow`/`utcfromtimestamp` deprecations and pytest-asyncio default loop-scope notice; no failures)
+- `cd backend && PYTHONPATH=. ../.venv/bin/python -m pytest -q` → **55 passed** (620 warnings: SQLAlchemy/stdlib `utcnow`/`utcfromtimestamp` deprecations and pytest-asyncio default loop-scope notice; no failures)
 - `python -m compileall backend/app backend/tests` → OK
 
 ## Completed — Phase 7.7 (Test OS workflows)
@@ -122,11 +123,21 @@ All 12 steps done — see commit history. Deliverables in docs/.
 ## Completed — Phase 7 (Operating-system agent)
 - Steps 7.1–7.7 complete: OS identification, filesystem control, application control, package management (pacman), GNOME integration, process monitoring, OS workflow tests
 
+## Completed — Phase 8 (Browser navigation and web automation)
+- **Step 8.1 Playwright integration:** `backend/app/browser/service.BrowserService` (headless Chromium lifecycle, persistent contexts/profiles, tab management, navigation with page-load detection, back/forward, shutdown) and `backend/app/mcp/servers/playwright_browser.py` (`PlaywrightBrowserMcpServer`: capabilities/start/stop/create_context/new_page/navigate/page_info/go_back/go_forward/close_page/list_pages). Optional: seeded into the MCP manager/registry only when Playwright + a browser binary are installed; backend stays runnable without it.
+- **Step 8.2 Page understanding:** `browser.page_understand` — single browser-side `page.evaluate` returning title, URL, DOM tree, accessible names/roles, forms, buttons, links, inputs, tables and downloadable-resource links. Sensitive input values are never included.
+- **Step 8.3 Browser actions:** `browser.click`, `browser.fill`, `browser.type`, `browser.select`, `browser.scroll`, `browser.extract`, `browser.download` (bounded to a configured downloads dir), `browser.upload` (file paths must exist).
+- **Step 8.4 (deferred):** AI-driven browser planning builds on these tools in a later phase.
+- **Step 8.5 Difficult sites:** dialogs (alert/confirm/prompt/beforeunload) are captured per page and dismissed — never auto-accepted — via `browser.dialogs`; login/CAPTCHA-style blockers are surfaced for user intervention.
+- **Step 8.6 Security:** domain allow/deny policy enforced in `navigate` (deny takes precedence; allow-list restricts reachable hosts), downloads confined to `downloads_dir`, form values never logged/audited, credential keys redacted by the manager's existing redaction.
+- **Tests:** `backend/tests/test_phase8_browser.py` — graceful degradation without Playwright, capability reporting, domain allow/deny policy, page-not-found handling, validation guards. Skips live-browser tests when Playwright is absent.
+- Commit: `13ccf56` (Step 8.1) plus this Phase 8 completion commit
+
 ## In Progress
 - (none)
 
 ## Next
-- Phase 8: Browser navigation and web automation per docs/roadmap/phase-08.md
+- Phase 9: Screenshot, OCR and GUI recognition engine per docs/roadmap/phase-09.md
 
 ## Blocked
 - (none)
@@ -138,4 +149,4 @@ All 12 steps done — see commit history. Deliverables in docs/.
 - Repository: https://github.com/lil-smoker2/Nexus-AI (SSH remote)
 - Roadmap source: `NEXUS_AI_Revised_Master_Roadmap.md` (`docs/roadmap/phase-07.md` onward); `overview`, `README.md`, and `docs/roadmap/` may have local worktree edits
 - Chat/model path is isolated from MCP/execution/tooling failures (direct model fallback; best-effort startup for optional subsystems). Installed desktop app: `~/.local/bin/nexus-ai` / `~/.local/share/applications/nexus-ai.desktop` (backend launched from repo with `.venv`)
-- Next: continue Phase 7 Step 7.4+ per `docs/roadmap/phase-07.md`
+- Next: Phase 9 (Screenshot, OCR and GUI recognition engine) per `docs/roadmap/phase-09.md`

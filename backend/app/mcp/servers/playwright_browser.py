@@ -23,7 +23,12 @@ class PlaywrightBrowserMcpServer(BaseMcpServer):
 
     def __init__(self, config: McpServerConfig):
         super().__init__(config)
-        self.service = BrowserService()
+        self.service = BrowserService(
+            headless=bool(config.config.get("headless", True)),
+            downloads_dir=config.config.get("downloads_dir"),
+            allowed_domains=config.config.get("allowed_domains"),
+            denied_domains=config.config.get("denied_domains"),
+        )
         self._register_tools()
 
     # ---- tool registration ----
@@ -43,6 +48,16 @@ class PlaywrightBrowserMcpServer(BaseMcpServer):
         t(ToolDefinition("browser.go_forward", "Navigate forward in page history", {"type": "object", "properties": {"page_id": {"type": "string"}}, "required": ["page_id"]}, "execute"), self.go_forward)
         t(ToolDefinition("browser.close_page", "Close a page/tab", {"type": "object", "properties": {"page_id": {"type": "string"}}, "required": ["page_id"]}, "execute"), self.close_page)
         t(ToolDefinition("browser.list_pages", "List open pages/tabs", {"type": "object", "properties": {}}, "read"), self.list_pages)
+        t(ToolDefinition("browser.page_understand", "Inspect a page: title, URL, DOM tree, accessible names/roles, forms, buttons, links, inputs, tables, downloadable links", {"type": "object", "properties": {"page_id": {"type": "string"}}, "required": ["page_id"]}, "read"), self.page_understand)
+        t(ToolDefinition("browser.dialogs", "List captured dialogs (alert/confirm/prompt/beforeunload) for a page; dialogs are dismissed, never accepted", {"type": "object", "properties": {"page_id": {"type": "string"}}, "required": ["page_id"]}, "read"), self.dialogs)
+        t(ToolDefinition("browser.click", "Click the first element matching a selector", {"type": "object", "properties": {"page_id": {"type": "string"}, "selector": {"type": "string"}, "timeout_ms": {"type": "integer"}}, "required": ["page_id", "selector"]}, "execute"), self.click)
+        t(ToolDefinition("browser.fill", "Fill an input/textarea matching a selector with a value (value is not logged)", {"type": "object", "properties": {"page_id": {"type": "string"}, "selector": {"type": "string"}, "value": {"type": "string"}, "timeout_ms": {"type": "integer"}}, "required": ["page_id", "selector", "value"]}, "execute"), self.fill)
+        t(ToolDefinition("browser.type", "Type text into an element matching a selector character by character", {"type": "object", "properties": {"page_id": {"type": "string"}, "selector": {"type": "string"}, "value": {"type": "string"}, "delay_ms": {"type": "integer"}}, "required": ["page_id", "selector", "value"]}, "execute"), self.type_text)
+        t(ToolDefinition("browser.select", "Select option(s) in a select element matching a selector", {"type": "object", "properties": {"page_id": {"type": "string"}, "selector": {"type": "string"}, "value": {"type": "string"}, "values": {"type": "array", "items": {"type": "string"}}, "timeout_ms": {"type": "integer"}}, "required": ["page_id", "selector"]}, "execute"), self.select_option)
+        t(ToolDefinition("browser.scroll", "Scroll the page by delta or scroll an element into view", {"type": "object", "properties": {"page_id": {"type": "string"}, "selector": {"type": "string"}, "delta_x": {"type": "integer"}, "delta_y": {"type": "integer"}}, "required": ["page_id"]}, "execute"), self.scroll)
+        t(ToolDefinition("browser.extract", "Extract visible text from an element or evaluate a JS snippet", {"type": "object", "properties": {"page_id": {"type": "string"}, "selector": {"type": "string"}, "js": {"type": "string"}, "timeout_ms": {"type": "integer"}}, "required": ["page_id"]}, "read"), self.extract)
+        t(ToolDefinition("browser.download", "Navigate to a URL and save the first download to the configured downloads dir", {"type": "object", "properties": {"page_id": {"type": "string"}, "url": {"type": "string"}, "save_as": {"type": "string"}, "timeout_ms": {"type": "integer"}}, "required": ["page_id", "url"]}, "execute"), self.download)
+        t(ToolDefinition("browser.upload", "Set a file input matching a selector to local file paths", {"type": "object", "properties": {"page_id": {"type": "string"}, "selector": {"type": "string"}, "file_paths": {"type": "array", "items": {"type": "string"}}, "timeout_ms": {"type": "integer"}}, "required": ["page_id", "selector", "file_paths"]}, "execute"), self.upload)
 
     # ---- handlers ----
 
@@ -127,6 +142,96 @@ class PlaywrightBrowserMcpServer(BaseMcpServer):
     def list_pages(self, args: Dict[str, Any]) -> ToolResult:
         self._require_running()
         result = self.service.list_pages()
+        return self._wrap(result)
+
+    def page_understand(self, args: Dict[str, Any]) -> ToolResult:
+        self._require_running()
+        result = self.service.page_understand(str(args.get("page_id")))
+        return self._wrap(result)
+
+    def dialogs(self, args: Dict[str, Any]) -> ToolResult:
+        self._require_running()
+        result = self.service.page_dialogs(str(args.get("page_id")))
+        return self._wrap(result)
+
+    def click(self, args: Dict[str, Any]) -> ToolResult:
+        self._require_running()
+        result = self.service.click(
+            page_id=str(args.get("page_id")),
+            selector=str(args.get("selector")),
+            timeout_ms=args.get("timeout_ms"),
+        )
+        return self._wrap(result)
+
+    def fill(self, args: Dict[str, Any]) -> ToolResult:
+        self._require_running()
+        result = self.service.fill(
+            page_id=str(args.get("page_id")),
+            selector=str(args.get("selector")),
+            value=str(args.get("value")),
+            timeout_ms=args.get("timeout_ms"),
+        )
+        return self._wrap(result)
+
+    def type_text(self, args: Dict[str, Any]) -> ToolResult:
+        self._require_running()
+        result = self.service.type_text(
+            page_id=str(args.get("page_id")),
+            selector=str(args.get("selector")),
+            value=str(args.get("value")),
+            delay_ms=args.get("delay_ms"),
+        )
+        return self._wrap(result)
+
+    def select_option(self, args: Dict[str, Any]) -> ToolResult:
+        self._require_running()
+        result = self.service.select_option(
+            page_id=str(args.get("page_id")),
+            selector=str(args.get("selector")),
+            value=args.get("value"),
+            values=args.get("values"),
+            timeout_ms=args.get("timeout_ms"),
+        )
+        return self._wrap(result)
+
+    def scroll(self, args: Dict[str, Any]) -> ToolResult:
+        self._require_running()
+        result = self.service.scroll(
+            page_id=str(args.get("page_id")),
+            selector=args.get("selector"),
+            delta_x=int(args.get("delta_x", 0) or 0),
+            delta_y=int(args.get("delta_y", 0) or 0),
+        )
+        return self._wrap(result)
+
+    def extract(self, args: Dict[str, Any]) -> ToolResult:
+        self._require_running()
+        result = self.service.extract(
+            page_id=str(args.get("page_id")),
+            selector=args.get("selector"),
+            js=args.get("js"),
+            timeout_ms=args.get("timeout_ms"),
+        )
+        return self._wrap(result)
+
+    def download(self, args: Dict[str, Any]) -> ToolResult:
+        self._require_running()
+        result = self.service.download(
+            page_id=str(args.get("page_id")),
+            url=str(args.get("url")),
+            save_as=args.get("save_as"),
+            timeout_ms=args.get("timeout_ms"),
+        )
+        return self._wrap(result)
+
+    def upload(self, args: Dict[str, Any]) -> ToolResult:
+        self._require_running()
+        result = self.service.upload(
+            page_id=str(args.get("page_id")),
+            selector=str(args.get("selector")),
+            file_paths=list(args.get("file_paths") or []),
+            timeout_ms=args.get("timeout_ms"),
+        )
         return self._wrap(result)
 
     # ---- internal ----
