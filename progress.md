@@ -18,7 +18,7 @@
 - Phase 14: COMPLETE (Voice/proactive — TTS, reminders, scheduling, proactive engagement)
 - Phase 15: COMPLETE (Security/reliability — audit, rate limiting, health checks, input validation)
 - Phase 16: COMPLETE (Packaging, installation and release — production config, installer, Tauri, updates, rollback)
-- Phase 17: PENDING
+- Phase 17: COMPLETE (Production release — end-to-end integration, security hardening, installer verification, recovery, documentation)
 
 ## Completed — Phase 0 (Requirements, design and development preparation)
 All 12 steps done — see commit history. Deliverables in docs/.
@@ -248,7 +248,7 @@ All 12 steps done — see commit history. Deliverables in docs/.
 - (none)
 
 ## Next
-- Phase 17: Final integration and polish per docs/roadmap/phase-17.md
+- (none) — roadmap complete
 
 ## Blocked
 - (none)
@@ -267,11 +267,23 @@ All 12 steps done — see commit history. Deliverables in docs/.
 - **Step 16.5 Release MCP server:** `backend/app/mcp/servers/release.py` `ReleaseMcpServer` — 9 tools: production_info, setup_logging, version, check_update, create_backup, list_backups, verify_update, apply_update (destructive), rollback (destructive)
 - **Tests:** `backend/tests/test_phase16_release.py` — production info, version, update check, backup create/list, verify nonexistent, setup logging, system requirements, directory creation
 
+## Completed — Phase 17 (Production release)
+- **Step 17.1 End-to-end integration:** `backend/tests/test_phase17_production_release.py` — verifies all phases 0–16 work together: backend app creation, health endpoint, MCP manager seeding all 15 internal servers, server class registration, coding agent full workflow (create/scan/edit/git commit), companion full workflow (memory/semantic recall/intent handoff/life management), orchestration full workflow (delegate/complete/monitor/conflict), security full workflow (injection detection/sanitization/reliability/backup/checkpoint), voice graceful degradation, production config loading, installer system requirements, update manager, release MCP server tools (9 tools)
+- **Step 17.2 Production hardening:** Production config (`backend/app/production.py`) loads with 0600 config file permissions, rotating file + console logging, rate limiting, audit logging, destructive-op approval gating, prompt injection detection and sanitization
+- **Step 17.3 Installer verification:** `scripts/install.py` — 7-step installer (system requirements, dependencies, directories, database, settings, workspace, desktop entry); system requirements check testable without root
+- **Step 17.4 Recovery and restart usability:** Backup/restore round-trip (`security.create_backup`/`restore_backup`), checkpoint round-trip (`create_checkpoint`/`get_checkpoint`), backend starts and reconnects to MCP servers and persisted state
+- **Step 17.5 Documentation and known limitations:** `docs/roadmap/phase-17.md` created; known limitations recorded (TTS/STT backends optional, Playwright optional, GUI backends session-dependent, pacman requires Arch Linux, git requires repo, update apply is placeholder)
+- **Tests:** `backend/tests/test_phase17_production_release.py` — **14 passed**
+
+## Verification
+- `cd backend && PYTHONPATH=. ../.venv/bin/python -m pytest -q` → **143 passed** (806 warnings: SQLAlchemy/stdlib deprecations; no failures)
+- `python -m compileall backend/app backend/tests` → OK
+
 ## In Progress
 - (none)
 
 ## Next
-- Phase 17: Final integration and polish per docs/roadmap/phase-17.md
+- (none) — roadmap complete
 
 ## Blocked
 - (none)
@@ -283,4 +295,4 @@ All 12 steps done — see commit history. Deliverables in docs/.
 - Repository: https://github.com/lil-smoker2/Nexus-AI (SSH remote)
 - Roadmap source: `NEXUS_AI_Revised_Master_Roadmap.md` (`docs/roadmap/phase-07.md` onward); `overview`, `README.md`, and `docs/roadmap/` may have local worktree edits
 - Chat/model path is isolated from MCP/execution/tooling failures (direct model fallback; best-effort startup for optional subsystems). Installed desktop app: `~/.local/bin/nexus-ai` / `~/.local/share/applications/nexus-ai.desktop` (backend launched from repo with `.venv`)
-- Next: Phase 17 (Final integration and polish) per `docs/roadmap/phase-17.md`
+- Roadmap: COMPLETE (Phases 0–17 done; phase-17.md documents production release criteria)
