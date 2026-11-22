@@ -185,3 +185,54 @@ BrowserService False
 - **P8 Partially fixed:** Replaced `datetime.utcnow()`/`utcfromtimestamp()` in app code with timezone-aware UTC datetimes and added pytest asyncio loop-scope config (`pyproject.toml`, `backend/pyproject.toml`). Remaining 17 warnings are from FastAPI `on_event` deprecation in `app/main.py` and SQLAlchemy internal warning observed in tests.
 
 **Post-fix test baseline:** `PYTHONPATH=backend .venv/bin/python -m pytest -q` -> **143 passed, 0 failed, 17 warnings** (down from 792 warnings).
+
+## Current Diagnosis (2026-11-22)
+
+The project does not currently have a reproduced application-code test failure.
+
+**Verified passing checks**
+- Backend: `PYTHONPATH=backend .venv/bin/python -m pytest -q` -> **143 passed, 0 failed, 17 warnings** in 34.29 seconds.
+- Frontend: `npm run build` in `desktop/` -> **TypeScript and Vite production build passed**.
+
+**No P1-P8 regressions were reproduced**
+- The previously reported terminal, adapter-dispatch, adapter-policy, Firefox, GUI MCP, deprecation, and workspace-hygiene findings are not blocking the current suite.
+- The worktree is currently clean; no unrelated modified or untracked files were found during this check.
+
+### P9 - Backend tests depend on an explicit `PYTHONPATH` when launched from the repository root (Low)
+**Evidence**
+- Running `cd backend && pytest -q` produced collection errors for every test importing `app.*`: `ModuleNotFoundError: No module named 'app'`.
+- Running `PYTHONPATH=backend .venv/bin/python -m pytest -q` from the repository root collected and passed all 143 tests.
+
+**Impact**
+- Developers or CI configurations that invoke pytest without repository-root `PYTHONPATH` see false project-wide failures.
+- The test command is currently environment-sensitive rather than consistently package-aware.
+
+**Recommended fix**
+- Add `backend` to the root pytest configuration via `pythonpath = ["backend"]`, or configure the backend package as an editable/installable package and document the canonical test command.
+- Add a small CI smoke test that invokes the repository's documented command.
+
+### P10 - Remaining runtime and framework deprecation warnings (Low)
+**Evidence**
+- 17 warnings remain in the passing backend suite:
+  - Pydantic V2 class-based `config` usage in chat, executions, and tasks schemas.
+  - FastAPI deprecated `on_event("startup" / "shutdown")` lifecycle handlers in `backend/app/main.py`.
+  - A Starlette/FastAPI TestClient deprecation recommending `httpx2`.
+
+**Impact**
+- The project remains compatible now, but framework upgrades may break lifecycle or schema behavior.
+
+**Recommended fix**
+- Replace class-based Pydantic config with `ConfigDict`.
+- Migrate FastAPI startup/shutdown handlers to lifespan context.
+- Replace or upgrade the TestClient stack when pinned dependencies support `httpx2`, then rerun the suite.
+
+### P11 - Frontend build emits a Vite output-location warning (Low)
+**Evidence**
+- `desktop/vite.config.ts` sets `build.outDir: '../dist'`, while Vite warns that the output directory is outside the desktop project root.
+- The build still succeeds and writes the production bundle to `/home/david/Documents/AI/dist`.
+
+**Impact**
+- This is not a build failure, but it makes it less clear which directory owns generated output and whether stale bundles are cleaned.
+
+**Recommended fix**
+- Use `outDir: 'dist'` with a Tauri/build configuration adjustment, or explicitly document and retain the repository-root output directory and set `emptyOutDir: true` in `desktop/vite.config.ts`.

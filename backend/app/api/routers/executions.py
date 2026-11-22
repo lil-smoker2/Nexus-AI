@@ -1,7 +1,7 @@
 """Executions API router (Phase 5: planning/execution engine)."""
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from typing import Any, Dict, List, Optional
 from datetime import datetime
 from sqlalchemy.orm import Session
@@ -36,8 +36,7 @@ class ExecutionResponse(BaseModel):
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 @router.post("")

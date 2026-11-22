@@ -1,6 +1,7 @@
 """FastAPI application factory for NEXUS AI backend."""
 
 import asyncio
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
@@ -19,11 +20,39 @@ def get_repositories(db: Session = Depends(get_db)) -> Repositories:
     return Repositories(db)
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Startup
+    try:
+        init_db()
+    except Exception:
+        pass
+    try:
+        await model_service.initialize()
+    except Exception:
+        pass
+    try:
+        mcp_manager.initialize()
+    except Exception:
+        pass
+    yield
+    # Shutdown
+    try:
+        await model_service.shutdown()
+    except Exception:
+        pass
+    try:
+        mcp_manager.shutdown()
+    except Exception:
+        pass
+
+
 def create_app() -> FastAPI:
     app = FastAPI(
         title=settings.APP_NAME,
         version=settings.APP_VERSION,
         debug=settings.DEBUG,
+        lifespan=lifespan,
     )
 
     app.add_middleware(
@@ -33,35 +62,6 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
-
-    @app.on_event("startup")
-    async def on_startup():
-        # Core persistence must be available for chat/history
-        try:
-            init_db()
-        except Exception:
-            pass
-        # Model service is needed for chat; initialize best-effort without blocking app startup
-        try:
-            await model_service.initialize()
-        except Exception:
-            pass
-        # MCP/tooling subsystems are optional for basic chat; failures must not break chat availability
-        try:
-            mcp_manager.initialize()
-        except Exception:
-            pass
-
-    @app.on_event("shutdown")
-    async def on_shutdown():
-        try:
-            await model_service.shutdown()
-        except Exception:
-            pass
-        try:
-            mcp_manager.shutdown()
-        except Exception:
-            pass
 
     app.include_router(health.router, prefix="/health", tags=["health"])
     app.include_router(version.router, prefix="/version", tags=["version"])
