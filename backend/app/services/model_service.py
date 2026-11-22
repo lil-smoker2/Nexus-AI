@@ -16,6 +16,7 @@ from app.models.providers.base import (
     ModelProviderError,
     ModelResponse,
 )
+from app.models.providers.llama_cpp import LlamaCppProvider
 from app.models.providers.mock import MockModelProvider
 from app.models.providers.openai import OpenAICompatibleProvider
 from app.models.schemas import (
@@ -36,6 +37,7 @@ class ModelService:
     PROVIDER_CLASSES: Dict[str, type[ModelProvider]] = {
         "mock": MockModelProvider,
         "openai-compatible": OpenAICompatibleProvider,
+        "llama-cpp": LlamaCppProvider,
     }
 
     def __init__(self) -> None:
@@ -69,6 +71,35 @@ class ModelService:
                 if await local.is_available():
                     self._active_model_id = settings.LOCAL_MODEL_DEFAULT_MODEL
                     self._active_provider_name = "local"
+            except Exception:
+                pass
+
+        # llama-cpp-python offline GGUF model
+        if settings.LLAMA_CPP_ENABLED:
+            llama_cfg: Dict[str, Any] = {}
+            if settings.LLAMA_MODEL_PATH:
+                llama_cfg["model_path"] = settings.LLAMA_MODEL_PATH
+            if settings.LLAMA_MODELS_DIR:
+                llama_cfg["models_dir"] = settings.LLAMA_MODELS_DIR
+            llama_cfg["n_ctx"] = settings.LLAMA_N_CTX
+            if settings.LLAMA_N_THREADS is not None:
+                llama_cfg["n_threads"] = settings.LLAMA_N_THREADS
+            llama_cfg["temperature"] = settings.LLAMA_TEMPERATURE
+            llama_cfg["top_p"] = settings.LLAMA_TOP_P
+            llama_cfg["top_k"] = settings.LLAMA_TOP_K
+            llama_cfg["repeat_penalty"] = settings.LLAMA_REPEAT_PENALTY
+            llama_cfg["max_tokens"] = settings.LLAMA_MAX_TOKENS
+
+            llama = LlamaCppProvider(config=llama_cfg)
+            try:
+                await llama.initialize()
+                self._providers["llama-cpp"] = llama
+                # Prefer llama-cpp if available
+                if await llama.is_available():
+                    models = await llama.list_models()
+                    if models:
+                        self._active_model_id = models[0].id
+                        self._active_provider_name = "llama-cpp"
             except Exception:
                 pass
 

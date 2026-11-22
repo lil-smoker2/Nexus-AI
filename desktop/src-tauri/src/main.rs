@@ -85,8 +85,8 @@ fn start_backend(app: tauri::AppHandle, state: tauri::State<'_, BackendState>) -
     let mut cmd = std::process::Command::new(&python_cmd);
     cmd.arg(&backend_script)
         .current_dir(&backend_dir)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
+        .stdout(Stdio::inherit())
+        .stderr(Stdio::inherit());
     // Ensure backend can import app package
     cmd.env("PYTHONPATH", &backend_dir);
 
@@ -130,6 +130,10 @@ fn main() {
         .invoke_handler(tauri::generate_handler![start_backend, stop_backend, backend_status])
         .setup(|app| {
             let _window = app.get_webview_window("main");
+            let startup_result = start_backend(app.handle().clone(), app.state());
+            if let Err(error) = startup_result {
+                eprintln!("Failed to start NEXUS AI backend: {error}");
+            }
             #[cfg(debug_assertions)]
             {
                 if let Some(w) = app.get_webview_window("main") {

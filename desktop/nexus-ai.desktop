@@ -1,7 +1,7 @@
 [Desktop Entry]
 Name=NEXUS AI
 Comment=Personal AI assistant and automation platform
-Exec=bash -c 'cd /home/david/Documents/AI && .venv/bin/python backend/run_backend.py'
+Exec=/home/david/Documents/AI/desktop/src-tauri/target/debug/nexus-ai
 Icon=/home/david/Documents/AI/desktop/src-tauri/icons/icon.png
 Terminal=false
 Type=Application

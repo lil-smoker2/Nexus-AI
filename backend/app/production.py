@@ -65,7 +65,12 @@ def load_production_config() -> Dict[str, Any]:
         "log_level": "INFO",
         "host": "127.0.0.1",
         "port": 8767,
-        "cors_origins": ["http://localhost:5173", "tauri://localhost"],
+        "cors_origins": [
+            "http://localhost:5173",
+            "tauri://localhost",
+            "http://tauri.localhost",
+            "https://tauri.localhost",
+        ],
         "model_provider": "auto",
         "max_model_tokens": 4096,
         "temperature": 0.7,

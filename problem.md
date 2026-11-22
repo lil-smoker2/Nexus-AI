@@ -236,3 +236,38 @@ The project does not currently have a reproduced application-code test failure.
 
 **Recommended fix**
 - Use `outDir: 'dist'` with a Tauri/build configuration adjustment, or explicitly document and retain the repository-root output directory and set `emptyOutDir: true` in `desktop/vite.config.ts`.
+
+### P12 - Desktop launcher opened the backend only, and backend did not start automatically (High)
+**Evidence**
+- Both source and installed `nexus-ai.desktop` files used `Exec=...run_backend.py`; they did not launch the Tauri UI.
+- Both desktop entries contained shell quoting reserved by the desktop-entry specification.
+- The React app exposed a backend Connect button but had no startup effect, so a normal UI launch showed `Disconnected`.
+
+**Impact**
+- Clicking the application entry could appear to do nothing or show only "could not connect to localhost".
+- Opening the UI separately did not bring up the required API service automatically.
+
+**Fix applied**
+- Changed the source desktop entry to execute the Tauri application binary.
+- Updated the installer to choose the release binary when present, otherwise the debug binary.
+- Added an application startup effect that invokes `start_backend` and waits for `/health`.
+- Verified the backend responds at `http://127.0.0.1:8000/health`.
+
+### P13 - Tauri frontend startup could not connect because it was the only backend launcher (High)
+**Evidence**
+- The React startup effect was not sufficient to establish the backend in a clean Tauri launch.
+- A clean app launch had no Python/Uvicorn process, so `/health` and `/api/v1/chat` were unreachable.
+- The Tauri WebView also lacked an explicit CSP `connect-src` allowance for `127.0.0.1:8000`.
+- Backend CORS only recognized `tauri://localhost` and did not list Tauri's `http://tauri.localhost` origin.
+
+**Fix applied**
+- Added Rust-side automatic backend startup in the Tauri `setup` hook.
+- Changed the backend child process to inherit stdout/stderr so startup failures are visible.
+- Added `http://127.0.0.1:8000` and `http://localhost:8000` to Tauri CSP `connect-src`.
+- Added Tauri localhost and HTTP-origin variants to backend CORS configuration.
+- Rebuilt the frontend and Tauri executable.
+
+**Verification**
+- Tauri process and its backend Python/Uvicorn process are both running.
+- `GET http://127.0.0.1:8000/health` returns status `ok`, service `NEXUS AI`, database `connected`.
+- `GET http://127.0.0.1:8000/api/v1/chat` returns the persisted conversation list.

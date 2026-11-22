@@ -156,15 +156,20 @@ def create_desktop_entry() -> Tuple[bool, List[str]]:
     messages = []
     desktop_dir = Path(os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share"))) / "applications"
     desktop_file = desktop_dir / "nexus-ai.desktop"
+    project_root = Path(__file__).parent.parent
+    release_app = project_root / "desktop" / "src-tauri" / "target" / "release" / "nexus-ai"
+    debug_app = project_root / "desktop" / "src-tauri" / "target" / "debug" / "nexus-ai"
+    app_executable = release_app if release_app.exists() else debug_app
 
     entry = f"""[Desktop Entry]
 Name=NEXUS AI
 Comment=Personal AI assistant and automation platform
-Exec=/usr/bin/env bash -c 'cd {Path(__file__).parent.parent} && .venv/bin/python backend/run_backend.py &'
+Exec={app_executable}
 Icon={Path(__file__).parent.parent}/desktop/src-tauri/icons/icon.png
 Terminal=false
 Type=Application
 Categories=Utility;Development;
+StartupWMClass=NEXUS AI
 """
 
     try:
