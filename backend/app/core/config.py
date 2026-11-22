@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "sqlite:///./nexus_ai.db"
 
     # Local model (OpenAI-compatible endpoint, e.g. Ollama: http://localhost:11434/v1)
-    LOCAL_MODEL_ENABLED: bool = False
+    LOCAL_MODEL_ENABLED: bool = True
     LOCAL_MODEL_BASE_URL: str = "http://localhost:11434/v1"
     LOCAL_MODEL_API_KEY: str = "ollama"
     LOCAL_MODEL_DEFAULT_MODEL: str = "llama3"
