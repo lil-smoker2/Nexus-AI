@@ -14,7 +14,7 @@ import pwd
 import shutil
 import stat as statmod
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -67,7 +67,7 @@ def _time_info(st: os.stat_result) -> Dict[str, Any]:
         if ts is None:
             return None
         try:
-            return datetime.utcfromtimestamp(ts).isoformat() + "Z"
+            return datetime.fromtimestamp(ts, tz=timezone.utc).isoformat() + "Z"
         except Exception:
             return None
     at = getattr(st, "st_atime", None)

@@ -135,6 +135,16 @@ class AdapterManager:
         caps["ok"] = True
         return caps
 
+    def _action_permission(self, adapter: BaseAdapter, action: str) -> str:
+        perms = getattr(adapter.spec, "action_permissions", {}) or {}
+        perm = perms.get(action)
+        if isinstance(perm, str) and perm in {"read", "write", "execute", "destructive"}:
+            return perm
+        # Heuristic fallback for adapters that don't declare per-action permissions.
+        if action.startswith(("get_", "list_", "detect", "inspect", "capabilities", "health", "info", "page_info", "tabs", "history", "shell_info", "detect_shell")):
+            return "read"
+        return "execute"
+
     def execute(self, identifier: str, action: str, params: Optional[Dict[str, Any]] = None, approved: bool = False) -> Dict[str, Any]:
         """Execute an action on an adapter with permission checks."""
         adapter = self._adapters.get(identifier)
@@ -142,14 +152,21 @@ class AdapterManager:
             return {"ok": False, "error": f"Adapter not found: {identifier}"}
         if action not in adapter.spec.supported_actions:
             return {"ok": False, "error": f"Action '{action}' not supported by {adapter.spec.name}", "supported_actions": adapter.spec.supported_actions}
+
+        action_perm = self._action_permission(adapter, action)
         perms = (adapter.spec.detection_rules or {}).get("permissions") or {}
         requires_approval = set(perms.get("require_approval_for") or [])
-        if action in requires_approval and not approved:
-            return {"ok": False, "error": f"Action '{action}' requires approved=true", "requires_approval": True, "adapter": identifier, "action": action}
+        allow = perms.get("allow")
+        if isinstance(allow, list) and allow and action_perm not in allow:
+            return {"ok": False, "error": f"Action '{action}' requires '{action_perm}' permission which is not allowed", "permission": action_perm, "adapter": identifier, "action": action}
+        if (action in requires_approval or action_perm in {"destructive"}) and not approved:
+            return {"ok": False, "error": f"Action '{action}' requires approved=true", "requires_approval": True, "permission": action_perm, "adapter": identifier, "action": action}
+
         result = adapter.execute(action, params or {})
         if isinstance(result, dict):
             result.setdefault("adapter", identifier)
             result.setdefault("action", action)
+            result.setdefault("permission", action_perm)
         return result
 
 

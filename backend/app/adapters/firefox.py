@@ -53,12 +53,25 @@ class FirefoxAdapter(BaseAdapter):
                 self._service = False
         return self._service if self._service is not False else None
 
+    def _ensure_playwright_service(self):
+        svc = self._get_service()
+        if svc is None:
+            return None, {"ok": False, "error": "Playwright browser service unavailable", "available": False}
+        if svc.is_available():
+            return svc, None
+        try:
+            started = svc.start()
+        except Exception as exc:
+            return None, {"ok": False, "error": f"Playwright browser service unavailable: {exc}", "available": False}
+        if not started.get("ok"):
+            return None, {"ok": False, "error": started.get("error", "Playwright browser service unavailable"), "available": False}
+        return svc, None
+
     def action_open_url(self, url: str) -> Dict[str, Any]:
         if not url:
             return {"ok": False, "error": "url is required"}
-        svc = self._get_service()
-        if svc is not None and svc.is_available():
-            # service already running; create context/page and navigate
+        svc, err = self._ensure_playwright_service()
+        if svc is not None:
             try:
                 ctx = svc.create_context()
                 if not ctx.get("ok"):
@@ -69,38 +82,39 @@ class FirefoxAdapter(BaseAdapter):
                 nav = svc.navigate(str(page.get("page_id")), url)
                 nav["context_id"] = ctx.get("context_id")
                 nav["page_id"] = page.get("page_id")
+                nav["backend"] = "playwright"
                 return nav
             except Exception as exc:
                 return {"ok": False, "error": str(exc)}
         # fallback: launch firefox with URL
         if not shutil.which("firefox"):
-            return {"ok": False, "error": "firefox executable not found"}
+            return {"ok": False, "error": err.get("error") if isinstance(err, dict) else "firefox executable not found"}
         try:
-            p = subprocess.Popen(["firefox", url])
+            p = subprocess.Popen(["firefox", str(url)])
             return {"ok": True, "pid": p.pid, "url": url, "backend": "firefox-process", "note": "Playwright runtime unavailable; opened URL in Firefox process"}
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
 
     def action_tabs(self) -> Dict[str, Any]:
-        svc = self._get_service()
-        if svc is None or not svc.is_available():
-            return {"ok": False, "error": "Playwright browser service unavailable", "available": False}
+        svc, err = self._ensure_playwright_service()
+        if err:
+            return err
         return svc.list_pages()
 
     def action_navigate(self, page_id: str, url: str) -> Dict[str, Any]:
-        svc = self._get_service()
-        if svc is None or not svc.is_available():
-            return {"ok": False, "error": "Playwright browser service unavailable"}
+        svc, err = self._ensure_playwright_service()
+        if err:
+            return err
         return svc.navigate(page_id, url)
 
     def action_page_info(self, page_id: str) -> Dict[str, Any]:
-        svc = self._get_service()
-        if svc is None or not svc.is_available():
-            return {"ok": False, "error": "Playwright browser service unavailable"}
+        svc, err = self._ensure_playwright_service()
+        if err:
+            return err
         return svc.page_info(page_id)
 
     def action_form_fill(self, page_id: str, selector: str, value: str) -> Dict[str, Any]:
-        svc = self._get_service()
-        if svc is None or not svc.is_available():
-            return {"ok": False, "error": "Playwright browser service unavailable"}
+        svc, err = self._ensure_playwright_service()
+        if err:
+            return err
         return svc.fill(page_id, selector, value)

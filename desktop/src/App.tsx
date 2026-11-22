@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import { invoke } from '@tauri-apps/api/core';
-import { NotificationProvider, useNotifications } from '@/components/Notifications';
+import { useNotifications } from '@/components/Notifications';
 import { HomePage } from '@/features/home/HomePage';
 import { ChatPage } from '@/features/chat/ChatPage';
 import { CompanionPage } from '@/features/companion/CompanionPage';
@@ -178,8 +178,7 @@ export default function App() {
   const PageComponent = PAGE_COMPONENTS[currentPage] || HomePage;
 
   return (
-    <NotificationProvider>
-      <div className={`h-screen w-screen bg-slate-900 text-slate-100 transition-colors duration-300 ${theme === 'light' ? 'bg-slate-50 text-slate-900' : ''}`}>
+    <div className={`h-screen w-screen bg-slate-900 text-slate-100 transition-colors duration-300 ${theme === 'light' ? 'bg-slate-50 text-slate-900' : ''}`}>
         <div className="flex h-full w-full overflow-hidden">
           <Sidebar
             collapsed={sidebarCollapsed}
@@ -219,6 +218,5 @@ export default function App() {
           </main>
         </div>
       </div>
-    </NotificationProvider>
   );
 }

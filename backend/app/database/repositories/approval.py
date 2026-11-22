@@ -1,7 +1,7 @@
 """Approval repository for NEXUS AI data access layer."""
 
 from typing import List, Optional
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 from app.database.models import Approval
 from app.database.repositories.base import BaseRepository
@@ -28,4 +28,4 @@ class ApprovalRepository(BaseRepository[Approval]):
         )
 
     def decide(self, approval_id: str, decision: str) -> Optional[Approval]:
-        return self.update(approval_id, {"decision": decision, "decided_at": datetime.utcnow()})
+        return self.update(approval_id, {"decision": decision, "decided_at": datetime.now(timezone.utc)})

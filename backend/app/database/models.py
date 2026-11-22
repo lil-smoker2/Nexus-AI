@@ -1,7 +1,7 @@
 """SQLAlchemy models for NEXUS AI backend."""
 
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional, List
 
 from sqlalchemy import (
@@ -28,8 +28,8 @@ class User(Base):
 
     id = Column(String, primary_key=True, default=guid)
     username = Column(String, unique=True, nullable=False, index=True)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
     conversations = relationship("Conversation", back_populates="user", cascade="all, delete-orphan")
     messages = relationship("Message", back_populates="user", cascade="all, delete-orphan")
@@ -45,7 +45,7 @@ class Setting(Base):
     user_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
     key = Column(String, nullable=False)
     value = Column(Text, nullable=True)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
     user = relationship("User", back_populates="settings")
 
@@ -56,8 +56,8 @@ class Conversation(Base):
     id = Column(String, primary_key=True, default=guid)
     user_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
     title = Column(String, nullable=False, default="New Conversation")
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
     user = relationship("User", back_populates="conversations")
     messages = relationship("Message", back_populates="conversation", cascade="all, delete-orphan")
@@ -73,7 +73,7 @@ class Message(Base):
     role = Column(String, nullable=False)  # user, assistant, system, tool
     content = Column(Text, nullable=False)
     metadata_ = Column("metadata", JSON, nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
 
     conversation = relationship("Conversation", back_populates="messages")
     user = relationship("User", back_populates="messages")
@@ -98,8 +98,8 @@ class Execution(Base):
     approvals = Column(JSON, nullable=True, default=list)
     verification_evidence = Column(JSON, nullable=True, default=list)
     final_report = Column(Text, nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
     conversation = relationship("Conversation", back_populates="executions")
 
@@ -118,8 +118,8 @@ class Task(Base):
     completion_conditions = Column(JSON, nullable=True, default=list)
     risks = Column(JSON, nullable=True, default=list)
     dependencies = Column(JSON, nullable=True, default=list)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
     parent = relationship("Task", remote_side=[id], backref="subtasks")
     execution = relationship("Execution", backref="tasks")
@@ -135,8 +135,8 @@ class Memory(Base):
     source = Column(String, nullable=True)
     embedding = Column(JSON, nullable=True)  # optional vector for semantic search
     importance = Column(Integer, nullable=True, default=5)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
     expires_at = Column(DateTime, nullable=True)
 
     user = relationship("User", back_populates="memories")
@@ -162,8 +162,8 @@ class McpServer(Base):
     capabilities = Column(JSON, nullable=True, default=dict)
     last_error = Column(Text, nullable=True)
     last_connected_at = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
 
 
@@ -177,7 +177,7 @@ class Approval(Base):
     resource = Column(String, nullable=True)
     decision = Column(String, nullable=False, default="requested")  # requested / granted / denied
     scope = Column(Text, nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
     decided_at = Column(DateTime, nullable=True)
 
     user = relationship("User", back_populates="approvals")
@@ -196,4 +196,4 @@ class McpAuditEvent(Base):
     result = Column(JSON, nullable=True)
     error = Column(Text, nullable=True)
     duration_ms = Column(Integer, nullable=True)
-    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)

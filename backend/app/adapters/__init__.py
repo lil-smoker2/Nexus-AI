@@ -27,6 +27,7 @@ class AdapterSpec:
     accessibility_requirements: List[str] = field(default_factory=list)
     screenshot_templates: List[str] = field(default_factory=list)
     supported_actions: List[str] = field(default_factory=list)
+    action_permissions: Dict[str, str] = field(default_factory=dict)  # action -> read/write/execute/destructive
     verification_rules: List[str] = field(default_factory=list)
     known_limitations: List[str] = field(default_factory=list)
 
@@ -42,6 +43,7 @@ class AdapterSpec:
             "accessibility_requirements": self.accessibility_requirements,
             "screenshot_templates": self.screenshot_templates,
             "supported_actions": self.supported_actions,
+            "action_permissions": self.action_permissions,
             "verification_rules": self.verification_rules,
             "known_limitations": self.known_limitations,
         }

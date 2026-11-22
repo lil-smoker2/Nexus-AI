@@ -529,9 +529,9 @@ class GuiRecognitionService:
         if not HAS_GI_ATSPI:
             return {"ok": False, "error": "gi/at-spi not available"}
         try:
-            import gi
+            import gi  # type: ignore[import-not-found]
             gi.require_version("Atspi", "2.0")
-            from gi.repository import Atspi
+            from gi.repository import Atspi  # type: ignore[import-not-found]
 
             desktop = Atspi.get_desktop(0)
             apps = []
@@ -540,13 +540,13 @@ class GuiRecognitionService:
                 name = app.get_name() if app else ""
                 if app_name and app_name.lower() not in (name or "").lower():
                     continue
-                app_info = self._atspi_node(app, depth=0, max_depth=5)
+                app_info = self._atspi_node(app, depth=0, max_depth=5, atspi=Atspi)
                 apps.append(app_info)
             return {"ok": True, "applications": apps, "app_filter": app_name}
         except Exception as e:
             return {"ok": False, "error": str(e)}
 
-    def _atspi_node(self, node, depth: int = 0, max_depth: int = 5) -> Dict[str, Any]:
+    def _atspi_node(self, node, depth: int = 0, max_depth: int = 5, atspi=None) -> Dict[str, Any]:
         """Recursively build an AT-SPI node tree."""
         if node is None or depth > max_depth:
             return {}
@@ -569,14 +569,14 @@ class GuiRecognitionService:
             except Exception:
                 info["states"] = []
             try:
-                info["focused"] = node.get_state_set().contains(Atspi.StateType.FOCUSED)
+                info["focused"] = node.get_state_set().contains(atspi.StateType.FOCUSED)
             except Exception:
                 pass
             children = []
             for i in range(node.child_count):
                 child = node.get_child_at_index(i)
                 if child:
-                    children.append(self._atspi_node(child, depth + 1, max_depth))
+                    children.append(self._atspi_node(child, depth + 1, max_depth, atspi=atspi))
             if children:
                 info["children"] = children
             return info

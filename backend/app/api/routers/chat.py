@@ -5,7 +5,7 @@ and other optional subsystems: failures there must not prevent basic conversatio
 """
 
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -208,7 +208,7 @@ async def send_message(
     )
 
     try:
-        repos.conversations.update(request.conversation_id, {"updated_at": datetime.utcnow()})
+        repos.conversations.update(request.conversation_id, {"updated_at": datetime.now(timezone.utc)})
     except Exception:
         pass
 

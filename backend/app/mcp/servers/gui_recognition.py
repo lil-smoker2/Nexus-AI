@@ -16,14 +16,17 @@ class GuiRecognitionMcpServer(BaseMcpServer):
         cfg = config.config or {}
         self.screenshots_dir = cfg.get("screenshots_dir")
         self.templates_dir = cfg.get("templates_dir")
+        self._service_instance = None
         self._register_tools()
 
     def _service(self):
-        from app.gui.service import GuiRecognitionService
-        return GuiRecognitionService(
-            screenshots_dir=self.screenshots_dir,
-            templates_dir=self.templates_dir,
-        )
+        if self._service_instance is None:
+            from app.gui.service import GuiRecognitionService
+            self._service_instance = GuiRecognitionService(
+                screenshots_dir=self.screenshots_dir,
+                templates_dir=self.templates_dir,
+            )
+        return self._service_instance
 
     def _ok(self, content: Any = None) -> ToolResult:
         return ToolResult(success=True, content=content)

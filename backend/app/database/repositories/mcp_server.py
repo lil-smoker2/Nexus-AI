@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 from app.database.models import McpServer, McpAuditEvent
 from app.database.repositories.base import BaseRepository
@@ -20,7 +20,7 @@ class McpServerRepository(BaseRepository[McpServer]):
         return self.db.query(McpServer).filter(McpServer.connection_state == status).all()
 
     def update_status(self, server_id: str, status: str) -> Optional[McpServer]:
-        return self.update(server_id, {"connection_state": status, "updated_at": datetime.utcnow()})
+        return self.update(server_id, {"connection_state": status, "updated_at": datetime.now(timezone.utc)})
 
     def upsert_by_name(self, name: str, data: Dict[str, Any]) -> McpServer:
         existing = self.get_by_name(name)
@@ -29,7 +29,7 @@ class McpServerRepository(BaseRepository[McpServer]):
         if existing:
             for k, v in payload.items():
                 setattr(existing, k, v)
-            existing.updated_at = datetime.utcnow()
+            existing.updated_at = datetime.now(timezone.utc)
             self.db.commit()
             self.db.refresh(existing)
             return existing

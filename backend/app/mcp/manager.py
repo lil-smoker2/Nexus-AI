@@ -5,7 +5,7 @@ from __future__ import annotations
 import copy
 import os
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.mcp.base import BaseMcpServer, McpServerConfig, ToolResult
@@ -331,7 +331,7 @@ class McpManager:
             "result": _redact(fields.get("result")),
             "error": fields.get("error"),
             "duration_ms": fields.get("duration_ms"),
-            "created_at": datetime.utcnow().isoformat(),
+            "created_at": datetime.now(timezone.utc).isoformat(),
         }
         self._audit_cache.append(evt)
         if len(self._audit_cache) > 500:
@@ -391,7 +391,7 @@ class McpManager:
                 "server_info": (init_info or {}).get("server") or {},
                 "capabilities": capabilities,
                 "last_error": None,
-                "last_connected_at": datetime.utcnow(),
+                "last_connected_at": datetime.now(timezone.utc),
             })
             db.commit()
             self._audit(server_id=server_id, server_name=record.name, action="connect", success=True, result={"tools": len(tools), "resources": len(resources), "prompts": len(prompts)})

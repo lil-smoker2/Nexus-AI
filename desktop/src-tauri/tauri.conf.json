@@ -28,8 +28,7 @@
         "alwaysOnTop": false,
         "maximizable": true,
         "minimizable": true,
-        "closable": true,
-        "skip-taskbar": false
+        "closable": true
       }
     ]
   },

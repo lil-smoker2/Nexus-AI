@@ -46,9 +46,9 @@ class TerminalAdapter(BaseAdapter):
             return self._execute_command(params)
         elif action == "history":
             return self._get_history()
-        elif action == "shell_info":
+        elif action in ("shell_info", "detect_shell"):
             return self._shell_info()
-        return {"ok": False, "error": f"Unknown action: {action}"}
+        return super().execute(action, params)
 
     def _execute_command(self, params: Dict[str, Any]) -> Dict[str, Any]:
         command = params.get("command", "").strip()

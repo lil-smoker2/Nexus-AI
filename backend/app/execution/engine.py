@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 import uuid
 from dataclasses import asdict
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from app.database.session import SessionLocal
@@ -39,7 +39,7 @@ class ExecutionEngine:
         return {
             "id": str(uuid.uuid4())[:8],
             "label": label,
-            "at": datetime.utcnow().isoformat(),
+            "at": datetime.now(timezone.utc).isoformat(),
             "tasks": [{"id": t.id, "title": t.title, "status": t.status} for t in tasks],
         }
 
@@ -109,7 +109,7 @@ class ExecutionEngine:
             "tool_results": [],
             "verification_evidence": [],
             "checkpoints": self._append(repos.executions.get(execution_id).checkpoints, {
-                "id": str(uuid.uuid4())[:8], "label": "plan_created", "at": datetime.utcnow().isoformat(), "plan": plan_payload,
+                "id": str(uuid.uuid4())[:8], "label": "plan_created", "at": datetime.now(timezone.utc).isoformat(), "plan": plan_payload,
             }),
             "final_report": None,
         })
@@ -210,10 +210,10 @@ class ExecutionEngine:
             self._persist_checkpoint(repos, execution_id, f"start:{task.title}")
 
             action = actions.get(task.id) or {"type": "analysis", "note": task.title}
-            call_record = {"task_id": task.id, "title": task.title, "action": action, "at": datetime.utcnow().isoformat()}
+            call_record = {"task_id": task.id, "title": task.title, "action": action, "at": datetime.now(timezone.utc).isoformat()}
             outcome = self._execute_action(action)
             ok = bool(outcome.get("ok"))
-            result_record = {"task_id": task.id, "title": task.title, "ok": ok, "outcome": outcome, "at": datetime.utcnow().isoformat()}
+            result_record = {"task_id": task.id, "title": task.title, "ok": ok, "outcome": outcome, "at": datetime.now(timezone.utc).isoformat()}
 
             ex = repos.executions.get(execution_id)
             tool_calls = self._append(ex.tool_calls, call_record)
@@ -222,13 +222,13 @@ class ExecutionEngine:
 
             if ok:
                 todo.update_task(task.id, {"status": "completed"})
-                completed = self._append(ex.completed_tasks, {"task_id": task.id, "title": task.title, "at": datetime.utcnow().isoformat()})
+                completed = self._append(ex.completed_tasks, {"task_id": task.id, "title": task.title, "at": datetime.now(timezone.utc).isoformat()})
                 pending = [p for p in (ex.pending_tasks or []) if p.get("task_id") != task.id]
                 repos.executions.update(execution_id, {"tool_calls": tool_calls, "tool_results": tool_results, "verification_evidence": verification, "completed_tasks": completed, "pending_tasks": pending, "current_task": None})
             else:
                 err = outcome.get("error") or "Task failed"
                 todo.update_task(task.id, {"status": "failed", "risks": self._append(task.risks, f"error: {err}")})
-                errors = self._append(ex.errors, {"task_id": task.id, "title": task.title, "error": err, "at": datetime.utcnow().isoformat()})
+                errors = self._append(ex.errors, {"task_id": task.id, "title": task.title, "error": err, "at": datetime.now(timezone.utc).isoformat()})
                 pending = [p for p in (ex.pending_tasks or []) if p.get("task_id") != task.id]
                 repos.executions.update(execution_id, {"tool_calls": tool_calls, "tool_results": tool_results, "verification_evidence": verification, "errors": errors, "pending_tasks": pending, "current_task": None})
                 # stop on failure (can be retried/resumed)

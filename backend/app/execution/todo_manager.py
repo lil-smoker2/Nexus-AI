@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from app.database.repositories.container import Repositories
@@ -27,7 +27,7 @@ class TodoManager:
         return self.repos.tasks.get_by_execution(execution_id)
 
     def update_task(self, task_id: str, updates: Dict[str, Any]):
-        updates["updated_at"] = datetime.utcnow()
+        updates["updated_at"] = datetime.now(timezone.utc)
         return self.repos.tasks.update(task_id, updates)
 
     def delete_task(self, task_id: str) -> bool:
