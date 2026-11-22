@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { useNotifications } from '@/components/Notifications';
 import { HomePage } from '@/features/home/HomePage';
@@ -173,6 +173,10 @@ export default function App() {
     } catch (e) {
       console.warn('Backend API not reachable:', e);
     }
+  }, []);
+
+  useEffect(() => {
+    // Backend is started manually by the user via the sidebar Connect button
   }, []);
 
   const PageComponent = PAGE_COMPONENTS[currentPage] || HomePage;

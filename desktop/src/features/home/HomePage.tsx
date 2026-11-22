@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useNotifications } from '@/components/Notifications';
+import { PageNavigation } from '@/components/PageNavigation';
 
 interface HomePageProps {
   apiData: any;
@@ -117,6 +118,8 @@ export function HomePage({ apiData, backendStatus }: HomePageProps) {
           New Coding Task
         </Button>
       </div>
+
+      <PageNavigation totalPages={1} currentPage={1} />
     </div>
   );
 }

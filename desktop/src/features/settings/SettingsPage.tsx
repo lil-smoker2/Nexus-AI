@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { PageNavigation } from '@/components/PageNavigation';
 
 export function SettingsPage() {
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
@@ -137,7 +138,10 @@ export function SettingsPage() {
             </div>
           </Card>
         </div>
+
       </div>
+
+      <PageNavigation totalPages={1} currentPage={1} />
     </div>
   );
 }

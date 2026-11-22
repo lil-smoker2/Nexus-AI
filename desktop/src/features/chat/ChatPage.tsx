@@ -3,6 +3,7 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { EmptyState } from '@/components/ui/Modal';
+import { PageNavigation } from '@/components/PageNavigation';
 
 interface Message {
   id: string;
@@ -164,7 +165,7 @@ export function ChatPage() {
       </div>
 
       {/* Chat area */}
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col overflow-hidden">
         {!selectedConversation ? (
           <div className="flex-1 flex flex-col items-center justify-center text-slate-400">
             <EmptyState title="Select a conversation" description="Choose a conversation from the list or create a new one." />
@@ -214,7 +215,7 @@ export function ChatPage() {
               )}
             </div>
 
-            <div className="p-3 border-t border-slate-800 bg-slate-950">
+            <div className="p-3 border-t border-slate-800 bg-slate-950 flex-shrink-0">
               <form onSubmit={sendMessage} className="flex gap-2">
                 <Input
                   placeholder="Type a message..."
@@ -231,6 +232,8 @@ export function ChatPage() {
           </div>
         )}
       </div>
+
+      <PageNavigation totalPages={1} currentPage={1} />
     </div>
   );
 }

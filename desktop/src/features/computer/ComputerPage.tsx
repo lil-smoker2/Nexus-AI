@@ -3,6 +3,7 @@ import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
+import { PageNavigation } from '@/components/PageNavigation';
 
 interface AppItem {
   name: string;
@@ -164,7 +165,10 @@ export function ComputerPage() {
             <p className="text-[10px] text-slate-500 mt-1">Commands require approval for destructive or privileged operations.</p>
           </div>
         </div>
+
       </div>
+
+      <PageNavigation totalPages={1} currentPage={1} />
     </div>
   );
 }

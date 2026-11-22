@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { Button } from '@/components/ui/Button';
+import { PageNavigation } from '@/components/PageNavigation';
 
 interface FileItem {
   name: string;
@@ -157,7 +158,10 @@ export function CodingPage() {
             </div>
           </div>
         </div>
+
       </div>
+
+      <PageNavigation totalPages={1} currentPage={1} />
     </div>
   );
 }

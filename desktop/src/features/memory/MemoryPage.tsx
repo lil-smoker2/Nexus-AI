@@ -3,6 +3,7 @@ import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
+import { PageNavigation } from '@/components/PageNavigation';
 
 interface MemoryItem {
   id: string;
@@ -95,7 +96,10 @@ export function MemoryPage() {
             </Card>
           </div>
         </div>
+
       </div>
+
+      <PageNavigation totalPages={1} currentPage={1} />
     </div>
   );
 }

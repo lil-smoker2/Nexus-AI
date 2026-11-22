@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/Button';
+import { PageNavigation } from '@/components/PageNavigation';
 
 interface EventItem {
   id: string;
@@ -60,7 +61,10 @@ export function ActivityPage() {
             );
           })}
         </div>
+
       </div>
+
+      <PageNavigation totalPages={1} currentPage={1} />
     </div>
   );
 }

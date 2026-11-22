@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
+import { PageNavigation } from '@/components/PageNavigation';
 
 interface MCPTool {
   name: string;
@@ -182,7 +183,10 @@ export function MCPPage() {
         ) : (
           <div className="flex-1 flex items-center justify-center text-slate-500">{loading ? 'Loading MCP servers...' : 'Select a server'}</div>
         )}
+
       </div>
+
+      <PageNavigation totalPages={1} currentPage={1} />
     </div>
   );
 }

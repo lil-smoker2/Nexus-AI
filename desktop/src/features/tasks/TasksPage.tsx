@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
+import { PageNavigation } from '@/components/PageNavigation';
 
 interface TaskItem {
   id: string;
@@ -113,7 +114,10 @@ export function TasksPage() {
             ))
           )}
         </div>
+
       </div>
+
+      <PageNavigation totalPages={1} currentPage={1} />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { PageNavigation } from '@/components/PageNavigation';
 
 interface ConversationItem {
   id: string;
@@ -268,7 +269,10 @@ export function CompanionPage() {
             )}
           </div>
         </div>
+
       </div>
+
+      <PageNavigation totalPages={1} currentPage={1} />
     </div>
   );
 }
