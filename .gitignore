@@ -50,3 +50,5 @@ secrets/
 # Tauri
 src-tauri/gen/
 target/
+models/
+*.gguf
