@@ -60,3 +60,7 @@ api keys and secret keys.txt
 .aura/*.json
 .kombai/
 .claude/
+
+# Cicard generated outputs
+designs/*.gbr
+designs/*_manifest.json

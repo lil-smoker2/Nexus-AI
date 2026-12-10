@@ -207,6 +207,28 @@ _TOOL_SPEC = [
      {"request_id": ("string", "Request ID from hack_request_permission")}, ["request_id"]),
     ("hack_check_permission", "Check status of a pending permission request.",
      {"request_id": ("string", "Request ID from hack_request_permission")}, ["request_id"]),
+    ("cicard_health", "Check the cicard design tool is online.", {}, []),
+    ("pcb_design", "Design a PCB: return board layout JSON + Gerber files via the cicard tool.",
+     {"goal": ("string", "Design goal"),
+      "components": ("array", "[{name, footprint, ...}]"),
+      "constraints": ("object", "Board constraints e.g. {layers, board_width_mm}")},
+     ["goal", "components"]),
+    ("electronic_system", "Design an electronic system (subsystems + BOM + enclosure) via cicard.",
+     {"goal": ("string", "System goal"),
+      "subsystems": ("array", "[{name, part, quantity}]"),
+      "enclosure": ("object", "Enclosure spec")},
+     ["goal", "subsystems"]),
+    ("building_model", "Create a building/enclosure model for a PCB via cicard.",
+     {"goal": ("string", "Model goal"),
+      "size": ("object", "Size {width_mm, height_mm, depth_mm}"),
+      "mounting": ("object", "Mounting spec"),
+      "pcb_ref": ("string", "Referenced PCB design id")},
+     ["goal"]),
+    ("compound_model", "Combine a PCB + enclosure into one compound model via cicard.",
+     {"goal": ("string", "Compound model goal"),
+      "pcb_design_id": ("string", "PCB design id"),
+      "enclosure_id": ("string", "Enclosure model id")},
+     ["goal"]),
 ]
 
 
@@ -258,6 +280,7 @@ _GROUPS = {
     "image": ["image_read"],
     "pdf": ["pdf_read"],
     "hack": ["hack_list", "hack_request_permission", "hack_approve", "hack_check_permission"],
+    "cicard": ["cicard_health", "pcb_design", "electronic_system", "building_model", "compound_model"],
 }
 _OPENAI_BY_NAME = {t["function"]["name"]: t for t in OPENAI_TOOLS}
 _GEMINI_BY_NAME = {d["name"]: d for d in GEMINI_DECLS}
@@ -276,6 +299,7 @@ _MAP_KW = ["map", "maps", "directions", "location", "address", "where is"]
 _IMAGE_KW = ["image", "photo", "picture", "png", "jpg", "jpeg", "screenshot", "decode image"]
 _PDF_KW = ["pdf", "pdf read", "extract pdf", "read pdf"]
 _HACK_KW = ["hack", "shell", "script", "run script", "execute script", "sysinfo", "diskusage", "netinfo", "listproc"]
+_CICARD_KW = ["cicard", "pcb", "circuit board", "gerber", "electronic system", "enclosure", "building model", "compound model", "schematic"]
 _LAB_KW = ["simulate", "simulation", "monte carlo", "montecarlo", "what if", "what-if", "expected value", "probability", "risk", "trials", "distribution", "outcome", "lab"]
 _TODO_KW = ["todo", "to-do", "task", "tasks", "to do list", "task list", "plan", "to-do list"]
 
@@ -315,6 +339,8 @@ def select_tool_names(messages: list) -> list:
         names.add("pdf_read"); matched = True
     if any(k in text for k in _HACK_KW):
         names |= set(_GROUPS["hack"]); matched = True
+    if any(k in text for k in _CICARD_KW):
+        names |= set(_GROUPS["cicard"]); matched = True
     if any(k in text for k in _TODO_KW):
         names |= {"todo_add", "todo_list", "todo_complete", "todo_delete",
                   "task_add", "task_list", "task_complete", "task_fail",

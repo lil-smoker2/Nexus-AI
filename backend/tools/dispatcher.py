@@ -84,6 +84,13 @@ _SHELL_ACTIONS = {
 }
 _TIME_ACTIONS = {"get_current_time", "time", "current_time", "what_time"}
 _MAP_ACTIONS = {"map_open", "map", "open_map"}
+_CICARD_ACTIONS = {
+    "cicard_health": "_cicard_health",
+    "pcb_design": "_pcb_design",
+    "electronic_system": "_electronic_system",
+    "building_model": "_building_model",
+    "compound_model": "_compound_model",
+}
 
 
 def _call(group: str, action: str, arguments: Dict[str, Any]) -> Dict[str, Any]:
@@ -103,6 +110,7 @@ def run_action(a: Dict[str, Any]) -> Dict[str, Any]:
             ("email", _EMAIL_ACTIONS),
             ("productivity", _PRODUCTIVITY_ACTIONS),
             ("shell", _SHELL_ACTIONS),
+            ("cicard", _CICARD_ACTIONS),
         ):
             handler = actions.get(kind)
             if handler:
