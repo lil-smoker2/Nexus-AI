@@ -52,3 +52,11 @@ src-tauri/gen/
 target/
 models/
 *.gguf
+
+# Secrets / runtime state (never commit)
+api keys and secret keys.txt
+*.pending_permissions.json
+.aura_backend.pid
+.aura/*.json
+.kombai/
+.claude/
