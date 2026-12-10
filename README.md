@@ -21,6 +21,30 @@ Modular, incremental, test-driven, security-first. Build one reliable layer at a
 
 Arch Linux, GNOME, Wayland.
 
+## Backend tools
+
+Aura tool implementations are grouped by capability under `backend/tools/`
+(browser, desktop, email, filesystem, productivity, voice, and related
+services). `backend/automation.py` remains the compatibility entry point and
+routes existing action names to those packages.
+
+## Browser automation
+
+Browser automation never launches Chrome. Browser tools attach only to a running Chrome
+instance that was started with remote debugging enabled, then open requested
+pages in new tabs. Set `AURA_WEB_DEBUGGER=127.0.0.1:9222` in `backend/.env` and
+start Chrome with `--remote-debugging-port=9222` before starting Aura. For
+example, on Linux:
+
+```sh
+google-chrome --remote-debugging-port=9222 --user-data-dir="$HOME/.aura/chrome-debug-profile"
+```
+
+Chrome must be started this way before Aura can attach; an already-running
+regular Chrome session cannot have remote debugging enabled afterward. Recent
+Chrome versions also require a separate user-data directory for remote
+debugging.
+
 ## License
 
 Private
