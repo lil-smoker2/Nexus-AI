@@ -30,20 +30,17 @@ routes existing action names to those packages.
 
 ## Browser automation
 
-Browser automation never launches Chrome. Browser tools attach only to a running Chrome
-instance that was started with remote debugging enabled, then open requested
-pages in new tabs. Set `AURA_WEB_DEBUGGER=127.0.0.1:9222` in `backend/.env` and
-start Chrome with `--remote-debugging-port=9222` before starting Aura. For
-example, on Linux:
+Browser tools start Chromium/Chrome lazily on the first browser action, then open
+requested pages in new tabs. Set `AURA_WEB_DEBUGGER=127.0.0.1:9222` in
+`backend/.env`. Aura uses a separate profile at
+`~/.config/aura/chrome-debug-profile` (or `$XDG_CONFIG_HOME/aura/chrome-debug-profile`)
+and retries startup/attachment a limited number of times. This keeps Aura separate
+from your regular Chrome profile; sign-ins in your regular browser are not shared.
 
-```sh
-google-chrome --remote-debugging-port=9222 --user-data-dir="$HOME/.aura/chrome-debug-profile"
-```
-
-Chrome must be started this way before Aura can attach; an already-running
-regular Chrome session cannot have remote debugging enabled afterward. Recent
-Chrome versions also require a separate user-data directory for remote
-debugging.
+Aura looks for Chromium or Google Chrome on `PATH`. If neither is installed, or
+the debugger address is not loopback, browser automation returns an actionable
+error. You can also start a debugger-enabled browser manually at the configured
+loopback address.
 
 ## License
 

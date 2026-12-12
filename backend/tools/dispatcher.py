@@ -90,6 +90,13 @@ _CICARD_ACTIONS = {
     "electronic_system": "_electronic_system",
     "building_model": "_building_model",
     "compound_model": "_compound_model",
+    "cicard_components": "_cicard_components",
+    "cicard_arch_components": "_cicard_arch_components",
+    "cicard_studio": "_cicard_studio",
+}
+_VIDEO_ACTIONS = {
+    "video_templates": "_video_templates",
+    "video_template": "_video_template",
 }
 
 
@@ -111,6 +118,7 @@ def run_action(a: Dict[str, Any]) -> Dict[str, Any]:
             ("productivity", _PRODUCTIVITY_ACTIONS),
             ("shell", _SHELL_ACTIONS),
             ("cicard", _CICARD_ACTIONS),
+            ("video", _VIDEO_ACTIONS),
         ):
             handler = actions.get(kind)
             if handler:
@@ -153,4 +161,9 @@ def run_action(a: Dict[str, Any]) -> Dict[str, Any]:
                     from .browser.actions import _discard_web_driver
 
                     _discard_web_driver()
+                    return _err(
+                        "Chrome disconnected and the stale browser session was cleared. "
+                        "Retry the browser action; Aura will start or reconnect to Chrome. "
+                        f"Details: {e}"
+                    )
         return _err(str(e))

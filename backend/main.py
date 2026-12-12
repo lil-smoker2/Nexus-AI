@@ -31,9 +31,9 @@ import httpx
 # backend/ must be importable for tool packages — but appended
 # (not inserted at 0) so stdlib modules like `calendar` still win.
 sys.path.append(os.path.dirname(__file__))
-from fastapi import FastAPI, File, Form, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 
 
@@ -54,8 +54,7 @@ _load_env()
 
 
 def _tool_actions(group: str):
-    package = f"{__package__}.tools" if __package__ else "tools"
-    return importlib.import_module(f"{package}.{group}.actions")
+    return importlib.import_module(f"tools.{group}.actions")
 
 
 GROQ_KEY = os.getenv("GROQ_API_KEY", "")
@@ -81,6 +80,22 @@ STEP_LIMIT_NOTE = (
     "You have used every step in the current budget. Do not call any more tools. "
     "Summarise what you completed, what failed, and what still needs doing."
 )
+
+
+def _apply_video_template(messages: list, template_id: str | None,
+                          inputs: dict | None = None) -> list:
+    if not template_id:
+        return messages
+    result = _tool_actions("video")._video_template({
+        "template_id": template_id,
+        "inputs": inputs or {},
+    })
+    if not result.get("ok"):
+        raise HTTPException(status_code=404, detail=result.get("error", "video template not found"))
+    system_message = _tool_actions("video")._video_template_system_message(
+        result["template"], result["inputs"]
+    )
+    return [{"role": "system", "content": system_message}, *messages]
 
 # Uploads: a dated inbox the agent can read, and the only place vision images
 # may come from (so a request cannot ask the backend to inline arbitrary files).
@@ -186,8 +201,8 @@ _TOOL_SPEC = [
      {"task_id": ("string", "Task ID"), "error": ("string", "Why it failed")}, ["task_id"]),
     ("task_delete", "Delete a task.",
      {"task_id": ("string", "Task ID")}, ["task_id"]),
-    ("task_plan", "Create a plan of pending tasks for a goal.",
-     {"goal": ("string", "Goal name"), "steps": ("array", "List of task step descriptions")}, ["goal", "steps"]),
+    ("task_plan", "Create a plan of pending tasks for a goal and choose its best display_style from: cards, minimal, checklist, numbered, timeline, kanban, table, pills, progress, terminal, bento, editorial, outline, bands, icon, glass, stepper, chips, focus, stripes, compact, magazine.",
+     {"goal": ("string", "Goal name"), "steps": ("array", "List of task step descriptions"), "display_style": ("string", "Choose the best todo-list display style for this plan.")}, ["goal", "steps", "display_style"]),
     ("task_goals", "List all goals with their tasks.", {}, []),
     ("lab_run", "Run a Monte Carlo simulation (thousands of trials) and return a statistical summary (mean, std, min, max, percentiles, histogram). Use for risk/probability/what-if/expected-value questions. Distributions: uniform(low,high), normal(mean,std), integers(low,high) where high is EXCLUSIVE, triangular(low,mode,high), exponential(scale), poisson(lam), binomial(n,p), bernoulli(p), choice(values,p), constant(value). Example spec: {runs:20000, variables:[{name:'d1',dist:'integers',low:1,high:7},{name:'d2',dist:'integers',low:1,high:7}], formula:'(d1+d2)>=9'}. The formula returns a value per trial; the summary mean of a boolean formula is the probability.",
      {"runs": ("integer", "Number of trials, e.g. 20000"),
@@ -222,13 +237,37 @@ _TOOL_SPEC = [
      {"goal": ("string", "Model goal"),
       "size": ("object", "Size {width_mm, height_mm, depth_mm}"),
       "mounting": ("object", "Mounting spec"),
+      "elements": ("array", "Architectural component names/objects from cicard_arch_components, e.g. [\"wall_panel\",\"lid_cover\"]"),
       "pcb_ref": ("string", "Referenced PCB design id")},
      ["goal"]),
     ("compound_model", "Combine a PCB + enclosure into one compound model via cicard.",
      {"goal": ("string", "Compound model goal"),
       "pcb_design_id": ("string", "PCB design id"),
       "enclosure_id": ("string", "Enclosure model id")},
-     ["goal"]),
+      ["goal"]),
+    ("cicard_components", "List electronic components available in the cicard library (real parts + footprints for pcb_design).",
+     {"category": ("string", "Optional category filter, e.g. microcontroller, sensor, connector")}, []),
+    ("cicard_arch_components", "List architectural components available in the cicard library (elements for building_model).",
+     {"category": ("string", "Optional category filter, e.g. structure, opening, roof, enclosure")}, []),
+    ("cicard_studio", "CiCard Studio: typed operations on a versioned, editable PCB project (brief, catalog-verified components, pin-to-net schematic, board, placement, routing, ERC/DRC, revision-stamped Gerber export, undo).",
+     {"operation": ("string", "create|get|list|update_brief|add_component|remove_component|connect_pin|disconnect_pin|set_board|place_components|route_board|run_erc|run_drc|export|undo"),
+      "project_id": ("string", "Studio project id from create (required except create/list)"),
+      "goal": ("string", "Design goal (create/update_brief)"),
+      "requirements": ("object", "Brief requirements e.g. {supply, interfaces, mounting}"),
+      "assumptions": ("array", "Explicit brief assumptions (reviewable/editable)"),
+      "component": ("object", "Component spec {name, ref?, footprint?, value?, pins?, pin_map?, size_mm?, position?, locked?}"),
+      "name": ("string", "Catalog part name for add_component"),
+      "ref": ("string", "Component ref e.g. U1 (remove/connect/disconnect)"),
+      "net": ("string", "Net name e.g. GND, 3V3, SDA (connect/disconnect)"),
+      "pin": ("string", "Pin number or named pin (connect/disconnect)"),
+      "pin_map": ("object", "{pin_name: pin_number} for verified pin mapping"),
+      "board": ("object", "Board spec {width_mm, height_mm, layers, rules, mounting_holes}")},
+     ["operation"]),
+    ("video_templates", "List editor-neutral video workflow templates and bundled asset paths for editing, CGI, VFX, graphics, color, and audio.",
+     {}, []),
+    ("video_template", "Load a video template contract by ID. Use its instruction and output schema to create a structured, editor-neutral plan; this does not execute edits or renders.",
+     {"template_id": ("string", "Stable template ID from video_templates"),
+      "inputs": ("object", "Optional values supplied for the template's input fields")}, ["template_id"]),
 ]
 
 
@@ -238,10 +277,52 @@ def _json_type(t: str) -> dict:
     return {"type": t}
 
 
+# Array-of-objects props: _json_type() defaults items to strings, which makes
+# models send plain strings for cicard lists — cicard requires objects.
+_ARRAY_OBJECT_ITEMS = {
+    ("pcb_design", "components"): {
+        "type": "object",
+        "properties": {
+            "name": {"type": "string", "description": "Component name/part number"},
+            "footprint": {"type": "string", "description": "Package footprint, e.g. QFN48, SOIC8, 0402"},
+        },
+        "required": ["name", "footprint"],
+    },
+    ("electronic_system", "subsystems"): {
+        "type": "object",
+        "properties": {
+            "name": {"type": "string"},
+            "part": {"type": "string"},
+            "quantity": {"type": "integer"},
+        },
+    },
+}
+
+
+def _apply_array_object_items(name: str, properties: dict) -> None:
+    for (tool, prop), items in _ARRAY_OBJECT_ITEMS.items():
+        if tool == name and prop in properties:
+            properties[prop]["items"] = items
+
+
+_TASK_DISPLAY_STYLES = (
+    "cards", "minimal", "checklist", "numbered", "timeline", "kanban", "table",
+    "pills", "progress", "terminal", "bento", "editorial", "outline", "bands",
+    "icon", "glass", "stepper", "chips", "focus", "stripes", "compact", "magazine",
+)
+
+
+def _apply_task_display_style_enum(name: str, properties: dict) -> None:
+    if name == "task_plan" and "display_style" in properties:
+        properties["display_style"]["enum"] = list(_TASK_DISPLAY_STYLES)
+
+
 def build_openai_tools() -> list:
     tools = []
     for name, desc, props, req in _TOOL_SPEC:
         properties = {k: {**_json_type(v[0]), "description": v[1]} for k, v in props.items()}
+        _apply_array_object_items(name, properties)
+        _apply_task_display_style_enum(name, properties)
         tools.append({
             "type": "function",
             "function": {
@@ -257,6 +338,8 @@ def build_gemini_declarations() -> list:
     decls = []
     for name, desc, props, req in _TOOL_SPEC:
         properties = {k: {**_json_type(v[0]), "description": v[1]} for k, v in props.items()}
+        _apply_array_object_items(name, properties)
+        _apply_task_display_style_enum(name, properties)
         decls.append({
             "name": name,
             "description": desc,
@@ -280,7 +363,12 @@ _GROUPS = {
     "image": ["image_read"],
     "pdf": ["pdf_read"],
     "hack": ["hack_list", "hack_request_permission", "hack_approve", "hack_check_permission"],
-    "cicard": ["cicard_health", "pcb_design", "electronic_system", "building_model", "compound_model"],
+    "cicard": ["cicard_health", "pcb_design", "electronic_system", "building_model", "compound_model", "cicard_components", "cicard_arch_components", "cicard_studio"],
+    "video": ["video_templates", "video_template"],
+}
+_BROWSER_LIVE_TOOLS = {
+    "web_navigate", "web_buttons", "web_click", "web_type", "web_text", "web_close",
+    "map_open",
 }
 _OPENAI_BY_NAME = {t["function"]["name"]: t for t in OPENAI_TOOLS}
 _GEMINI_BY_NAME = {d["name"]: d for d in GEMINI_DECLS}
@@ -299,19 +387,20 @@ _MAP_KW = ["map", "maps", "directions", "location", "address", "where is"]
 _IMAGE_KW = ["image", "photo", "picture", "png", "jpg", "jpeg", "screenshot", "decode image"]
 _PDF_KW = ["pdf", "pdf read", "extract pdf", "read pdf"]
 _HACK_KW = ["hack", "shell", "script", "run script", "execute script", "sysinfo", "diskusage", "netinfo", "listproc"]
-_CICARD_KW = ["cicard", "pcb", "circuit board", "gerber", "electronic system", "enclosure", "building model", "compound model", "schematic"]
+_CICARD_KW = ["cicard", "pcb", "circuit board", "gerber", "electronic system", "enclosure", "building model", "compound model", "schematic", "design", "build", "whoop", "drone", "quadcopter", "brushless", "motor", "frame", "device", "circuit", "board"]
+_VIDEO_KW = ["video", "cgi", "vfx", "motion graphics", "color grade", "sound design", "lower third", "transition", "footage", "compositing"]
 _LAB_KW = ["simulate", "simulation", "monte carlo", "montecarlo", "what if", "what-if", "expected value", "probability", "risk", "trials", "distribution", "outcome", "lab"]
 _TODO_KW = ["todo", "to-do", "task", "tasks", "to do list", "task list", "plan", "to-do list"]
 
 
 def select_tool_names(messages: list) -> list:
-    """Pick a small, relevant tool subset from the latest user message."""
+    """Pick relevant tools and always keep the agentic plan lifecycle available."""
     text = ""
     for m in reversed(messages):
         if m["role"] == "user":
             text = m["content"].lower()
             break
-    names: set = set()
+    names: set = {"task_plan", "task_complete", "task_fail", "task_goals"}
     matched = False
     if any(k in text for k in _WEB_KW):
         names |= set(_GROUPS["web"]); matched = True
@@ -341,6 +430,8 @@ def select_tool_names(messages: list) -> list:
         names |= set(_GROUPS["hack"]); matched = True
     if any(k in text for k in _CICARD_KW):
         names |= set(_GROUPS["cicard"]); matched = True
+    if any(k in text for k in _VIDEO_KW):
+        names |= set(_GROUPS["video"]); matched = True
     if any(k in text for k in _TODO_KW):
         names |= {"todo_add", "todo_list", "todo_complete", "todo_delete",
                   "task_add", "task_list", "task_complete", "task_fail",
@@ -374,9 +465,13 @@ ASK_INSTRUCTION = (
 PLAN_INSTRUCTION = (
     "ACTIONS MODE IS ON. You MUST manage work with a to-do list.\n\n"
     "WORKFLOW (always follow this):\n"
-    "1. For ANY request that involves more than one step, first call task_plan "
+    "1. Base planning only on the latest user request. Never recreate or show "
+    "tasks from a previous request unless the user explicitly asks to continue it. "
+    "For a latest request that involves more than one step, first call task_plan "
     "with a short 'goal' and an ordered list of concrete 'steps'. This creates "
-    "the user's to-do list.\n"
+    "the user's to-do list. Also choose the best display_style for the plan "
+    "from the task_plan options; the UI starts with your choice, then shuffles "
+    "through other layouts while the task panel is open.\n"
     "2. Then execute the steps one at a time by calling the appropriate tools.\n"
     "3. After finishing each step, call task_complete with that task's id "
     "(or task_fail if it could not be done) so the user sees live progress.\n"
@@ -384,7 +479,28 @@ PLAN_INSTRUCTION = (
     "to the user.\n"
     "5. If the request is simple (one step), just answer directly — no plan needed.\n"
     "Never skip step 1 when the request is multi-step. The frontend renders "
-    "your task plan as a live checklist the user can watch."
+    "your task plan as a live checklist the user can watch.\n"
+    "CICARD FIRST: If the request involves designing a PCB, circuit board, "
+    "electronic system, enclosure, building model, compound model, drone, or "
+    "device, call cicard_health FIRST (before task_plan and before any other "
+    "tool) to open cicard, then actually GENERATE the design by calling the "
+    "matching tool (pcb_design / electronic_system / building_model / "
+    "compound_model). Do NOT merely describe the thing or write a guide/BOM/"
+    "instructions in text when cicard can build it — always call the cicard "
+    "tools to produce real output files, then briefly summarize what was "
+    "generated. For pcb_design, components MUST be objects like "
+    "{\"name\":\"STM32F411\",\"footprint\":\"QFN48\"} — never plain strings — "
+    "and every component needs a footprint (guess a standard package like "
+    "QFN48/SOIC8/0402 if unsure). Cicard has built-in libraries: call "
+    "cicard_components / cicard_arch_components to pick real electronic "
+    "parts and architectural elements, and pass architectural elements to "
+    "building_model via its elements list. For a proper PCB project (schematic "
+    "nets, placement, routing, ERC/DRC, Gerber export), prefer cicard_studio: "
+    "create -> add_component (with pin_map for verified parts) -> connect_pin "
+    "per net -> set_board -> run_erc -> place_components -> route_board -> "
+    "run_drc -> export. Reuse the project_id from create in every later call, "
+    "fix ERC/DRC errors it reports instead of inventing geometry, and use undo "
+    "to revert a bad step."
 )
 
 TASKS_MARK = "\u0002TASKS\u0002"
@@ -399,10 +515,16 @@ ASK_END = "\u0005"
 # the run keeps the tool work it has already done instead of restarting.
 STEER_MARK = "\u0006STEER\u0006"
 STEER_END = "\u0007"
+# A Cicard tool is about to execute: \u0010CICARD_PROGRESS\u0010{tool}\u0011.
+CICARD_PROGRESS_MARK = "\u0010CICARD_PROGRESS\u0010"
+CICARD_PROGRESS_END = "\u0011"
 # One executed tool call: \u0008STEP\u0008{json}\u0009 with tool, ok, summary
 # and a capped result body the client can render as output.
 STEP_MARK = "\u0008STEP\u0008"
 STEP_END = "\u0009"
+# Browser progress and preview events are sent only to the chat stream.
+BROWSER_UI_MARK = "\u0012CHROME_UI\u0012"
+BROWSER_UI_END = "\u0013"
 STEP_BODY_LIMIT = 6000
 MAX_PENDING_STEERS = 8
 STEER_NOTE = "[Steering instruction from the user — apply it from here on: {text}]"
@@ -470,6 +592,8 @@ class ChatRequest(BaseModel):
     run_id: str | None = None
     # Absolute paths of uploaded images (must live under UPLOAD_ROOT).
     images: list[str] | None = None
+    video_template_id: str | None = None
+    video_template_inputs: dict | None = None
 
 
 class SteerRequest(BaseModel):
@@ -523,6 +647,44 @@ def health():
         "qwen_path": bool(LLAMA_MODEL_PATH),
         "tools": len(_TOOL_SPEC),
     }
+
+
+@app.get("/browser/live.mjpeg")
+async def browser_live(request: Request):
+    if request.headers.get("origin") != "null":
+        raise HTTPException(status_code=403, detail="Live browser stream is local-only.")
+
+    browser = _tool_actions("browser")
+
+    async def frames():
+        last_revision = -1
+        while not await request.is_disconnected():
+            frame, revision, status, _ = await asyncio.to_thread(browser._web_live_frame)
+            if frame and revision != last_revision:
+                yield (
+                    b"--frame\r\n"
+                    b"Content-Type: image/jpeg\r\n"
+                    + f"Content-Length: {len(frame)}\r\n\r\n".encode("ascii")
+                    + frame
+                    + b"\r\n"
+                )
+                last_revision = revision
+            if status == "error":
+                return
+            elif status == "idle" and last_revision >= 0:
+                return
+            await asyncio.sleep(0.02)
+
+    return StreamingResponse(
+        frames(),
+        media_type="multipart/x-mixed-replace; boundary=frame",
+        headers={
+            "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+            "Pragma": "no-cache",
+            "X-Accel-Buffering": "no",
+            "Cross-Origin-Resource-Policy": "cross-origin",
+        },
+    )
 
 
 # --------------------------- plain streaming (no tools) --------------------
@@ -668,8 +830,13 @@ def _step_json(name: str, ok: bool, summary: str, result) -> str:
             body = json.dumps(result, ensure_ascii=False)
         except Exception:
             body = str(result)
-        if len(body) > STEP_BODY_LIMIT:
-            body = body[:STEP_BODY_LIMIT] + "\u2026"
+        # Cicard design payloads (full board/BOM) need more room than chatty steps.
+        limit = 60000 if name in (
+            "pcb_design", "electronic_system", "building_model", "compound_model",
+            "cicard_components", "cicard_arch_components", "cicard_studio",
+        ) else STEP_BODY_LIMIT
+        if len(body) > limit:
+            body = body[:limit] + "\u2026"
     return json.dumps(
         {"tool": name, "ok": bool(ok), "summary": summary, "body": body},
         ensure_ascii=False,
@@ -706,6 +873,10 @@ async def _openai_agent(url: str, key: str, model: str, messages: list, tools: l
                     # Hand the question to the client and stop this turn.
                     yield ("ask", args)
                     return
+                if name in _GROUPS["cicard"]:
+                    yield ("cicard_progress", name, args)
+                if name in _BROWSER_LIVE_TOOLS:
+                    yield ("browser_progress", name, args)
                 result = await asyncio.to_thread(_exec_tool, name, args)
                 yield ("step", name, bool(result.get("ok", True)), _summ(result), result)
                 msgs.append({
@@ -773,6 +944,10 @@ async def _gemini_agent(messages: list, decls: list, run_id=None, images=None):
                 if name == "ask_user":
                     yield ("ask", call.get("args", {}))
                     return
+                if name in _GROUPS["cicard"]:
+                    yield ("cicard_progress", name, call.get("args", {}))
+                if name in _BROWSER_LIVE_TOOLS:
+                    yield ("browser_progress", name, call.get("args", {}))
                 result = await asyncio.to_thread(_exec_tool, name, call.get("args", {}))
                 yield ("step", name, bool(result.get("ok", True)), _summ(result), result)
                 contents.append({
@@ -805,11 +980,34 @@ async def run_agent(messages: list, run_id=None, images=None):
     names = list(dict.fromkeys(list(names) + [
         "ask_user",
         "task_plan", "task_list", "task_complete", "task_fail", "task_add", "task_goals",
+        "cicard_health", "pcb_design", "electronic_system", "building_model", "compound_model",
+        "cicard_components", "cicard_arch_components", "cicard_studio",
     ]))
     openai_tools, gemini_decls = tools_for(names)
     plan_msgs = [
         {"role": "system", "content": PLAN_INSTRUCTION + "\n\n" + ASK_INSTRUCTION}
     ] + copy.deepcopy(messages)
+    # Cicard first: on a design request, open cicard before anything else so the
+    # UI lights up and shows cicard coming online ahead of the design steps.
+    _latest_user = ""
+    for _m in reversed(messages):
+        if isinstance(_m, dict) and _m.get("role") == "user":
+            _latest_user = str(_m.get("content", ""))
+            break
+    if any(k in _latest_user.lower() for k in _CICARD_KW):
+        yield ("cicard_progress", "planning", {"goal": _latest_user})
+        try:
+            _pres = await asyncio.to_thread(_exec_tool, "cicard_health", {})
+            _ok = bool(_pres.get("ok", True))
+            yield ("step", "cicard_health", _ok, "opening cicard…" if _ok else "cicard unavailable")
+        except Exception as exc:
+            yield (
+                "step",
+                "cicard_health",
+                False,
+                "CiCard health check failed",
+                {"ok": False, "error": str(exc)},
+            )
     # Only Gemini is sent image data, so it goes first when images are attached.
     order = ONLINE_CHAIN if not images else ["gemini"] + [n for n in ONLINE_CHAIN if n != "gemini"]
     for name in order:
@@ -850,6 +1048,10 @@ async def run_agent(messages: list, run_id=None, images=None):
                 if parsed["action"] == "ask_user":
                     yield ("ask", parsed)
                     return
+                if parsed["action"] in _GROUPS["cicard"]:
+                    yield ("cicard_progress", parsed["action"], parsed)
+                if parsed["action"] in _BROWSER_LIVE_TOOLS:
+                    yield ("browser_progress", parsed["action"], parsed)
                 result = await asyncio.to_thread(_exec_tool, parsed["action"], parsed)
                 yield ("step", parsed["action"], bool(result.get("ok", True)), _summ(result), result)
                 msgs2 = msgs + [
@@ -865,6 +1067,27 @@ async def run_agent(messages: list, run_id=None, images=None):
 
 
 # -------------------------------- endpoints --------------------------------
+
+@app.get("/video/templates")
+def video_templates():
+    return _tool_actions("video")._video_templates({})
+
+
+@app.get("/video/templates/{template_id}")
+def video_template(template_id: str):
+    result = _tool_actions("video")._video_template({"template_id": template_id})
+    if not result.get("ok"):
+        raise HTTPException(status_code=404, detail=result.get("error", "video template not found"))
+    return result
+
+
+@app.get("/video/assets/{asset_category}/{filename}")
+def video_asset(asset_category: str, filename: str):
+    asset_path = _tool_actions("video")._video_asset_path(asset_category, filename)
+    if asset_path is None:
+        raise HTTPException(status_code=404, detail="video asset not found")
+    return FileResponse(asset_path)
+
 
 @app.post("/steer")
 async def steer(req: SteerRequest):
@@ -886,6 +1109,9 @@ async def steer(req: SteerRequest):
 @app.post("/chat")
 async def chat(req: ChatRequest):
     messages = [{"role": m.role, "content": m.content} for m in req.messages]
+    messages = _apply_video_template(
+        messages, req.video_template_id, req.video_template_inputs
+    )
     images = _collect_images(req.images)
     run_id = (req.run_id or "").strip()[:64]
     # Only agent runs can be steered: plain mode has no step loop to steer into.
@@ -895,6 +1121,13 @@ async def chat(req: ChatRequest):
     if req.tools:
         async def gen_tools():
             _tasks = _tool_actions("tasks")
+            _tasks.reset_tasks()
+            selected_tools = set(select_tool_names(messages))
+            yield BROWSER_UI_MARK + json.dumps({
+                "phase": "turn_start",
+                "browser_expected": bool(selected_tools & _BROWSER_LIVE_TOOLS),
+                "cicard_expected": bool(selected_tools & set(_GROUPS["cicard"])),
+            }, ensure_ascii=False) + BROWSER_UI_END
 
             def tasks_payload():
                 try:
@@ -903,18 +1136,41 @@ async def chat(req: ChatRequest):
                     return []
 
             answer = ""
+            cicard_seen = False
             yield TASKS_MARK + json.dumps(tasks_payload(), ensure_ascii=False) + TASKS_END
             async for ev in run_agent(messages, run_id, images):
                 if ev[0] == "step":
                     name, ok, detail = ev[1], ev[2], ev[3]
                     result = ev[4] if len(ev) > 4 else None
+                    if name in _GROUPS["cicard"]:
+                        cicard_seen = True
                     # One row in the client's run ledger, with renderable output.
                     yield STEP_MARK + _step_json(name, ok, detail, result) + STEP_END
+                    if name in _BROWSER_LIVE_TOOLS:
+                        browser_state = _tool_actions("browser")._web_live_snapshot(-1)
+                        yield BROWSER_UI_MARK + json.dumps({
+                            "phase": "complete",
+                            "tool": name,
+                            "ok": ok,
+                            "summary": detail,
+                            "state": browser_state,
+                        }, ensure_ascii=False) + BROWSER_UI_END
                     # Push the live to-do state so the UI can tick items off.
                     yield TASKS_MARK + json.dumps(tasks_payload(), ensure_ascii=False) + TASKS_END
                 elif ev[0] == "steer":
                     # Confirm the steering instruction was picked up by the loop.
                     yield STEER_MARK + json.dumps({"text": ev[1]}, ensure_ascii=False) + STEER_END
+                elif ev[0] == "cicard_progress":
+                    cicard_seen = True
+                    yield CICARD_PROGRESS_MARK + json.dumps(
+                        {"tool": ev[1], "arguments": ev[2]}, ensure_ascii=False
+                    ) + CICARD_PROGRESS_END
+                elif ev[0] == "browser_progress":
+                    yield BROWSER_UI_MARK + json.dumps({
+                        "phase": "start",
+                        "tool": ev[1],
+                        "arguments": ev[2],
+                    }, ensure_ascii=False) + BROWSER_UI_END
                 elif ev[0] == "ask":
                     # The agent wants an answer before doing anything else: send
                     # the question and end the stream without a final answer.
@@ -924,6 +1180,10 @@ async def chat(req: ChatRequest):
                     return
                 else:
                     answer = ev[1]
+                    if ev[0] == "final" and cicard_seen:
+                        yield CICARD_PROGRESS_MARK + json.dumps(
+                            {"tool": "finished"}, ensure_ascii=False
+                        ) + CICARD_PROGRESS_END
             yield SEP + "\n"
             for i in range(0, len(answer), 24):
                 yield answer[i:i + 24]

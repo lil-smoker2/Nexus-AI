@@ -4,10 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>aura</title>
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
-<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" media="print" onload="this.media='all'">
+<script defer src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<noscript><link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css"></noscript>
 <style>
 :root{
   --bg:#eceaf8; --ink:#16142e; --muted:#5d5a80; --glass:rgba(255,255,255,.55); --line:rgba(22,20,46,.14); --btn:#16142e; --btn-ink:#fff;
@@ -22,7 +26,7 @@ html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:400 17px/1.55 "Instrument Sans",system-ui,sans-serif;overflow:hidden}
 canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;filter:blur(38px) saturate(1.3)}
-.wrap{position:relative;z-index:1;max-width:46rem;margin:0 auto;height:100%;display:flex;flex-direction:column;padding:1.1rem 1.25rem 0;overflow:hidden}
+.wrap{position:relative;z-index:1;width:100%;height:100dvh;display:flex;flex-direction:column;padding:1.1rem 1.25rem;overflow:hidden}
 header{display:flex;justify-content:space-between;align-items:center;font-size:.9rem;color:var(--muted)}
 .logo{font:800 1.15rem Syne,sans-serif;color:var(--ink);letter-spacing:.01em}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -52,7 +56,7 @@ h1{font:800 clamp(2.9rem,12vw,6.2rem)/.95 Syne,sans-serif;margin:0 0 1.2rem;lett
 .jump svg{width:.85rem;height:.85rem}
 .msg{white-space:pre-wrap;overflow-wrap:anywhere}
 .me{align-self:flex-end;max-width:80%;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);padding:.6rem 1rem;border-radius:1.2rem 1.2rem .3rem 1.2rem}
-.ai{font:600 clamp(1.2rem,3.6vw,1.55rem)/1.4 Syne,sans-serif;letter-spacing:-.01em;max-width:34rem}
+.ai{font:600 clamp(1.2rem,3.6vw,1.55rem)/1.4 Syne,sans-serif;letter-spacing:-.01em;max-width:none}
 .ai.wait{color:var(--muted);font:500 1rem "Instrument Sans",sans-serif}
 .note{align-self:center;text-align:center;color:var(--muted);font-size:.9rem}
 .ask-card{align-self:flex-start;max-width:34rem;background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:1.1rem;padding:.85rem 1rem}
@@ -68,7 +72,7 @@ h1{font:800 clamp(2.9rem,12vw,6.2rem)/.95 Syne,sans-serif;margin:0 0 1.2rem;lett
 .model-loader{display:inline-flex;align-items:center;gap:.6rem;color:var(--muted);font:500 1rem "Instrument Sans",sans-serif}
 .model-loader .spin{width:1.1rem;height:1.1rem;border-radius:50%;border:2px solid var(--line);border-top-color:#38bdf8;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.composer{flex:none;padding:1rem 0 calc(1rem + env(safe-area-inset-bottom,0px))}
+.composer{flex:none;width:100%;max-width:46rem;margin:0 auto;padding:1rem 0 calc(1rem + env(safe-area-inset-bottom,0px))}
 .queue{display:none;flex-direction:column;gap:.35rem;margin-bottom:.55rem}
 .queue.show{display:flex}
 .qrow{display:flex;align-items:center;gap:.6rem;background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:.7rem;padding:.32rem .35rem .32rem .75rem;font-size:.86rem}
@@ -97,6 +101,11 @@ textarea::placeholder{color:var(--muted)}
 .agentic.on{background:var(--ink);color:var(--btn-ink);border-color:var(--ink)}
 .agentic.on:hover{color:var(--btn-ink)}
 .agentic.on .dot{background:#38bdf8;opacity:1;box-shadow:0 0 0 3px rgba(56,189,248,.25)}
+.cicard-light{display:inline-flex;align-items:center;gap:.4rem;margin-left:.5rem;padding:.38rem .8rem;border-radius:999px;border:1px solid var(--line);background:var(--glass);color:var(--muted);font:inherit;font-size:.85rem;cursor:pointer;opacity:.55;transition:opacity .25s,color .25s,border-color .25s,box-shadow .25s}
+.cicard-light .cl-dot{width:.5rem;height:.5rem;border-radius:50%;background:currentColor;opacity:.5}
+.cicard-light.on{opacity:1;color:#16a34a;border-color:rgba(34,197,94,.6);box-shadow:0 0 0 3px rgba(34,197,94,.18),0 0 14px rgba(34,197,94,.35)}
+.cicard-light.on .cl-dot{background:#22c55e;opacity:1;animation:clPulse 1.1s ease-in-out infinite}
+@keyframes clPulse{0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,.55)}50%{box-shadow:0 0 0 6px rgba(34,197,94,0)}}
 .mic-listening{background:var(--ink);color:var(--btn-ink);animation:pulse 1.5s infinite}
 .viz{width:100%;height:72px;display:none;margin-bottom:.55rem;border-radius:1rem;background:linear-gradient(180deg,rgba(56,189,248,.08),rgba(0,0,0,0))}
 body.listening .viz{display:block;animation:vizIn .3s ease both}
@@ -131,18 +140,109 @@ body.listening .voice{animation:micPulse 1.2s ease-in-out infinite}
 .jw-btns button{background:var(--glass);border:1px solid var(--line);border-radius:.5rem;padding:.15rem .5rem;font:500 .72rem "Instrument Sans",sans-serif;color:var(--muted)}
 .jw-body{margin:0;padding:.6rem .8rem;overflow:auto;max-height:22rem}
 .j-key{color:#38bdf8}.j-str{color:#22c55e}.j-num{color:#f59e0b}.j-bool{color:#a78bfa}.j-null{color:#ef4444}
-/* ---------- tasks panel ---------- */
-.tasks{display:none;flex-direction:column;gap:.5rem;padding:1rem 0;border-top:1px solid var(--line);margin-top:1rem}
+/* ---------- AI todo views ---------- */
+.tasks{display:none;flex-direction:column;gap:.75rem;padding:1rem 0;border-top:1px solid var(--line);margin-top:1rem;max-height:34vh;overflow:auto;scrollbar-width:thin}
 .tasks.show{display:flex}
-.task{display:flex;align-items:center;gap:.7rem;padding:.5rem .75rem;background:var(--glass);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:.8rem;font-size:.95rem}
-.task .dot{width:.75rem;height:.75rem;border-radius:50%;flex:none}
-.task .dot.pending{background:var(--line)}
-.task .dot.done{background:#22c55e;box-shadow:0 0 8px #22c55e}
-.task .dot.failed{background:#ef4444;box-shadow:0 0 8px #ef4444}
-.task .text{flex:1}
-.task .meta{font-size:.8rem;color:var(--muted)}
-.task.current{border-color:#38bdf8;box-shadow:0 0 0 1px rgba(56,189,248,.45),0 0 16px rgba(56,189,248,.2)}
-.task.current .text:after{content:" …";color:#38bdf8;animation:blink 1.1s steps(2,start) infinite}
+.tasks-head{display:flex;align-items:center;justify-content:space-between;gap:.8rem}
+.tasks-title{font:600 .94rem/1.2 Syne,sans-serif}
+.tasks-summary{display:block;color:var(--muted);font:400 .72rem/1.4 "Instrument Sans",sans-serif;margin-top:.18rem}
+.tasks-view{flex:none;max-width:11rem;border:1px solid var(--line);border-radius:.6rem;padding:.4rem 1.8rem .4rem .65rem;background:var(--glass);color:var(--ink);font:500 .78rem "Instrument Sans",sans-serif}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+#tasklist{display:flex;flex-direction:column;gap:.65rem;min-width:0}
+.todo-empty{padding:.9rem 1rem;border:1px dashed var(--line2);border-radius:.8rem;color:var(--muted);font-size:.86rem;text-align:center}
+.todo-group{--todo-accent:var(--run);padding:.8rem .9rem;border:1px solid var(--line);border-radius:1rem;background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.todo-group-head{display:flex;align-items:baseline;justify-content:space-between;gap:.75rem;margin-bottom:.5rem}
+.todo-goal{min-width:0;font:600 .92rem/1.3 Syne,sans-serif;overflow-wrap:anywhere}
+.todo-count{flex:none;color:var(--muted);font:500 .7rem/1 ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+.todo-meter{height:3px;margin:0 0 .55rem;overflow:hidden;border-radius:99px;background:var(--line)}
+.todo-meter span{display:block;height:100%;border-radius:inherit;background:var(--ok);transition:width .25s ease}
+.todo-items{display:flex;flex-direction:column;gap:.38rem;min-width:0}
+.task{--task-color:var(--muted);position:relative;display:flex;align-items:center;gap:.65rem;min-width:0;padding:.58rem .7rem;border:1px solid var(--line);border-radius:.72rem;background:rgba(255,255,255,.28);font-size:.86rem;transition:transform .16s ease,border-color .16s ease,background .16s ease}
+:root[data-theme="dark"] .task{background:rgba(255,255,255,.025)}
+.task:hover{transform:translateY(-1px);border-color:var(--line2)}
+.task[data-status="done"]{--task-color:var(--ok)}
+.task[data-status="failed"],.task[data-status="blocked"]{--task-color:var(--err)}
+.task[data-status="in_progress"]{--task-color:var(--run)}
+.task-mark{display:grid;place-items:center;flex:none;width:1.15rem;height:1.15rem;border:1.5px solid var(--line2);border-radius:.38rem;color:transparent;font-size:.75rem;font-weight:700}
+.task[data-status="done"] .task-mark{border-color:var(--ok);background:var(--ok);color:var(--bg)}
+.task[data-status="failed"] .task-mark,.task[data-status="blocked"] .task-mark{border-color:var(--err);background:color-mix(in srgb,var(--err) 14%,transparent);color:var(--err)}
+.task[data-status="in_progress"] .task-mark{border-color:var(--run);box-shadow:0 0 0 3px color-mix(in srgb,var(--run) 14%,transparent)}
+.task-copy{flex:1;min-width:0}
+.task .text{display:block;overflow-wrap:anywhere;line-height:1.35}
+.task[data-status="done"] .text{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--line2)}
+.task-detail{display:block;margin-top:.18rem;color:var(--muted);font-size:.76rem;overflow-wrap:anywhere}
+.task .meta{flex:none;padding:.25rem .45rem;border:1px solid color-mix(in srgb,var(--task-color) 25%,var(--line));border-radius:999px;color:var(--task-color);font:600 .63rem/1 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:.035em}
+.task.current{border-color:color-mix(in srgb,var(--run) 48%,var(--line));box-shadow:0 0 0 1px color-mix(in srgb,var(--run) 14%,transparent)}
+.task.current .text:after{content:" …";color:var(--run);animation:blink 1.1s steps(2,start) infinite}
+.todo-group[data-view="minimal"]{padding:.25rem 0;border:0;border-radius:0;background:none;backdrop-filter:none}
+.todo-group[data-view="minimal"] .todo-group-head{margin-bottom:.25rem}
+.todo-group[data-view="minimal"] .todo-meter{display:none}
+.todo-group[data-view="minimal"] .task{padding:.3rem .1rem;border:0;border-radius:0;background:none}
+.todo-group[data-view="checklist"] .task{border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:.55rem .2rem}
+.todo-group[data-view="checklist"] .task-mark{border-radius:50%}
+.todo-group[data-view="numbered"]{counter-reset:todo}
+.todo-group[data-view="numbered"] .task{counter-increment:todo}
+.todo-group[data-view="numbered"] .task:before{content:counter(todo,decimal-leading-zero);color:var(--muted);font:600 .68rem ui-monospace,Menlo,monospace}
+.todo-group[data-view="timeline"] .todo-items{margin-left:.5rem;padding-left:.9rem;border-left:1px solid var(--line2);gap:.15rem}
+.todo-group[data-view="timeline"] .task{border:0;background:none;padding:.5rem .1rem}
+.todo-group[data-view="timeline"] .task-mark{position:absolute;left:-1.53rem;width:.8rem;height:.8rem;border-radius:50%;background:var(--bg)}
+.todo-group[data-view="kanban"] .todo-items{flex-direction:row;flex-wrap:wrap;align-items:stretch}
+.todo-group[data-view="kanban"] .task{flex:1 1 43%;align-items:flex-start;min-width:12rem}
+.todo-group[data-view="table"] .todo-items{gap:0}
+.todo-group[data-view="table"] .task{display:grid;grid-template-columns:1rem minmax(0,1fr) auto;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:.45rem .2rem}
+.todo-group[data-view="table"] .task-copy{display:contents}
+.todo-group[data-view="table"] .task .text{grid-column:2}
+.todo-group[data-view="table"] .task-detail{grid-column:2}
+.todo-group[data-view="pills"] .todo-items{flex-direction:row;flex-wrap:wrap}
+.todo-group[data-view="pills"] .task{flex:0 1 auto;padding:.4rem .65rem;border-radius:999px}
+.todo-group[data-view="pills"] .task-detail{display:none}
+.todo-group[data-view="progress"] .task{border-left:3px solid var(--task-color);border-radius:.25rem .65rem .65rem .25rem}
+.todo-group[data-view="terminal"]{background:var(--well);color:var(--well-ink);border-color:rgba(255,255,255,.12)}
+.todo-group[data-view="terminal"] .todo-count,.todo-group[data-view="terminal"] .task-detail{color:var(--well-dim,#999)}
+.todo-group[data-view="terminal"] .task{border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.035);font-family:ui-monospace,Menlo,monospace}
+.todo-group[data-view="terminal"] .task .text:before{content:"> ";color:var(--task-color)}
+.todo-group[data-view="bento"] .todo-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
+.todo-group[data-view="bento"] .task{align-items:flex-start;min-height:4.5rem}
+.todo-group[data-view="editorial"]{padding:1rem 1.1rem;border-radius:.2rem;border-width:0 0 0 3px}
+.todo-group[data-view="editorial"] .todo-goal{font-size:1.12rem}
+.todo-group[data-view="editorial"] .task{border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:.65rem .15rem}
+.todo-group[data-view="outline"] .todo-items{padding-left:1.1rem}
+.todo-group[data-view="outline"] .task{border:0;border-radius:0;background:none;padding:.28rem .1rem}
+.todo-group[data-view="outline"] .task-mark{width:.55rem;height:.55rem;border-radius:2px}
+.todo-group[data-view="bands"] .task{border-left:4px solid var(--task-color);background:color-mix(in srgb,var(--task-color) 7%,transparent)}
+.todo-group[data-view="icon"] .task-mark{width:1.65rem;height:1.65rem;border-radius:50%;font-size:.95rem}
+.todo-group[data-view="glass"]{box-shadow:0 12px 30px rgba(22,20,46,.08);background:color-mix(in srgb,var(--glass) 78%,transparent)}
+.todo-group[data-view="glass"] .task{background:color-mix(in srgb,var(--glass) 70%,transparent);backdrop-filter:blur(8px)}
+.todo-group[data-view="stepper"] .todo-items{gap:.15rem}
+.todo-group[data-view="stepper"] .task{border:0;border-radius:0;background:none;padding:.5rem .2rem}
+.todo-group[data-view="stepper"] .task:not(:last-child):after{content:"";position:absolute;left:.55rem;top:1.6rem;bottom:-.2rem;border-left:1px dashed var(--line2)}
+.todo-group[data-view="stepper"] .task-mark{z-index:1;border-radius:50%;background:var(--bg)}
+.todo-group[data-view="chips"] .todo-items{flex-direction:row;flex-wrap:wrap}
+.todo-group[data-view="chips"] .task{flex:0 1 auto;padding:.35rem .55rem;border-radius:.5rem;font-size:.78rem}
+.todo-group[data-view="chips"] .task-mark{width:.75rem;height:.75rem}
+.todo-group[data-view="focus"] .task{padding:.75rem .85rem}
+.todo-group[data-view="focus"] .task[data-status="done"]{opacity:.55}
+.todo-group[data-view="focus"] .task[data-status="in_progress"]{transform:scale(1.015);box-shadow:0 5px 18px color-mix(in srgb,var(--run) 14%,transparent)}
+.todo-group[data-view="stripes"] .task:nth-child(even){background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.todo-group[data-view="stripes"] .task{border-radius:.35rem}
+.todo-group[data-view="cards"] .task{box-shadow:0 2px 8px rgba(22,20,46,.035)}
+.todo-group[data-view="cards"] .todo-items{gap:.5rem}
+.todo-group[data-view="compact"]{padding:.65rem .75rem;border-radius:.7rem}
+.todo-group[data-view="compact"] .todo-items{gap:.15rem}
+.todo-group[data-view="compact"] .task{padding:.3rem .4rem;border:0;background:none;font-size:.8rem}
+.todo-group[data-view="compact"] .task-mark{width:.9rem;height:.9rem}
+.todo-group[data-view="compact"] .task-detail{display:none}
+.todo-group[data-view="magazine"]{padding:1.1rem 1.2rem;border-radius:1.2rem}
+.todo-group[data-view="magazine"] .todo-goal{font-size:1.1rem}
+.todo-group[data-view="magazine"] .todo-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.55rem}
+.todo-group[data-view="magazine"] .task{min-height:4.25rem;align-items:flex-start;padding:.8rem}
+.todo-group[data-view="outline"] .task[data-status="done"] .text{text-decoration:none}
+@media(max-width:600px){
+  .tasks{max-height:30vh}
+  .tasks-head{align-items:flex-start}
+  .tasks-view{max-width:9rem}
+  .todo-group[data-view="kanban"] .task{min-width:100%}
+}
 @keyframes blink{50%{opacity:.15}}
 /* ---------- agent run ledger ---------- */
 @media (prefers-color-scheme:dark){
@@ -179,6 +279,22 @@ body.listening .voice{animation:micPulse 1.2s ease-in-out infinite}
 .lrow-body{margin:0 0 .55rem 15px;padding-left:.7rem;border-left:1px solid var(--line2)}
 .lrow-body pre{margin:0;padding:.5rem .65rem;background:var(--well);color:var(--well-ink);border-radius:.35rem;font:400 12.3px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;max-height:11rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 .lrow-body pre .e{color:#ff9b9b}
+.cicard-card{border:1px solid var(--line);border-radius:.7rem;padding:.6rem .75rem;background:var(--glass);backdrop-filter:blur(10px)}
+.cc-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:.35rem}
+.cc-title{font:600 .9rem/1.2 Syne,sans-serif}
+.cc-pill{font:600 .68rem/1 ui-monospace,Menlo,monospace;padding:.25rem .5rem;border-radius:999px}
+.cc-pill.ok{background:rgba(34,197,94,.18);color:#16a34a}
+.cc-pill.err{background:rgba(239,68,68,.18);color:#dc2626}
+.cc-msg{font-size:.85rem;color:var(--muted);margin-bottom:.4rem}
+.cc-opening{font:600 .85rem/1.3 "Instrument Sans",sans-serif;color:#16a34a;margin-bottom:.35rem}
+.cc-err{font-size:.85rem;color:#dc2626;margin-bottom:.4rem}
+.cc-preview{display:block;max-width:100%;border-radius:.5rem;border:1px solid var(--line);margin:.4rem 0;background:#fff}
+.cc-data{display:flex;flex-direction:column;gap:.2rem;margin:.35rem 0}
+.cc-row{display:flex;gap:.6rem;font:400 .8rem/1.4 ui-monospace,Menlo,monospace}
+.cc-k{color:#38bdf8;flex:none;min-width:8rem}
+.cc-v{color:var(--ink);overflow-wrap:anywhere}
+.cc-files{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.45rem}
+.cc-chip{font:400 .72rem/1 ui-monospace,Menlo,monospace;padding:.28rem .5rem;border-radius:.45rem;border:1px solid var(--line);color:var(--muted)}
 .lrow-body .filerows{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.05rem .8rem;font:400 .8rem/1.6 ui-monospace,Menlo,monospace;color:var(--muted);max-height:11rem;overflow:auto}
 .lrow-body .filerows b{font-weight:400;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lrow-body .filerows span{white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -203,9 +319,10 @@ body.dragging .box{box-shadow:0 0 0 1px rgba(56,189,248,.55),0 0 26px rgba(56,18
 .qfiles{flex:none;font-size:.72rem;color:var(--muted);border:1px solid var(--line);border-radius:.4rem;padding:.15rem .35rem}
 
 /* ---------- two-panel layout ---------- */
-.panels{display:flex;gap:1rem;flex:1;min-height:0}
-#main-chat{flex:1;min-width:0}
-#thoughts-panel{flex:none;width:260px;min-width:220px;max-height:100%;display:flex;flex-direction:column}
+.panels{display:flex;gap:1rem;flex:1;min-height:0;width:100%}
+#main-chat{flex:2 1 0;min-width:0}
+#thoughts-panel{flex:1.2 1 0;min-width:0;height:100%;display:flex;flex-direction:column}
+#thoughts-panel[hidden]{display:none}
 .thoughts-header{padding:.75rem;background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:1rem 1rem 0 0;font:600 .8rem "Instrument Sans",sans-serif;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;flex:none}
 #thoughts-log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:.8rem;padding:1rem;scroll-behavior:auto;overscroll-behavior:contain;background:rgba(22,20,46,.03)}
 .thought-msg{display:flex;flex-direction:column;gap:.35rem;max-width:100%;animation:rise .3s cubic-bezier(.2,.7,.2,1) both}
@@ -216,17 +333,87 @@ body.dragging .box{box-shadow:0 0 0 1px rgba(56,189,248,.55),0 0 26px rgba(56,18
 .thought-think .dot:nth-child(3){animation-delay:.28s}
 .thought-widget{background:var(--glass);border:1px solid var(--line);color:var(--ink)}
 .thought-title{font:600 .75rem "Instrument Sans",sans-serif;letter-spacing:.05em;color:var(--muted);text-transform:uppercase;margin-bottom:.25rem}
-.thought-body{font:400 12.3px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink);overflow:auto;max-height:200px}
+.thought-body{font:400 12.3px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink);overflow:auto;max-height:45dvh}
 .thought-state{display:inline-block;font-size:.68rem;padding:.1rem .4rem;border-radius:.3rem;margin-top:.25rem}
 .thought-state.running{background:rgba(56,189,248,.15);color:var(--run);border:1px solid rgba(56,189,248,.3)}
 .thought-state.done{background:rgba(34,197,94,.15);color:var(--ok);border:1px solid rgba(34,197,94,.3)}
 .thought-state.error{background:rgba(239,68,68,.15);color:var(--err);border:1px solid rgba(239,68,68,.3)}
 .thought-empty{color:var(--muted);font-size:.86rem;text-align:center;padding:2rem 0;font-style:italic}
+#cicard-panel{position:fixed;inset:0;z-index:20;display:grid;grid-template-rows:58px minmax(0,1fr);background:#0b0f16;color:#e5eaf2;font:400 14px/1.45 "Instrument Sans",system-ui,sans-serif}
+#cicard-panel[hidden]{display:none}
+.cc-workspace-header{display:flex;align-items:center;gap:.85rem;padding:0 1rem;border-bottom:1px solid #29313e;background:#111720}
+.cc-back{border:1px solid #394453;border-radius:.5rem;background:#1a222e;color:#e5eaf2;padding:.45rem .7rem}
+.cc-workspace-title{min-width:0;flex:1}
+.cc-workspace-title strong{display:block;font:700 1rem Syne,sans-serif}
+.cc-workspace-title span{display:block;max-width:60vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#9aa8ba;font-size:.78rem}
+.cc-workspace-status{font:600 .72rem ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:.05em}
+.cc-workspace-status[data-state="running"]{color:#38bdf8}
+.cc-workspace-status[data-state="done"]{color:#4ade80}
+.cc-workspace-status[data-state="error"]{color:#fb7185}
+.cc-mobile-tabs{display:none}
+.cc-workspace-grid{display:grid;min-height:0;grid-template-columns:minmax(205px,250px) minmax(0,1fr) minmax(270px,340px);grid-template-rows:minmax(0,1fr) 132px;grid-template-areas:"progress canvas components" "progress files components"}
+.cc-pane{min-width:0;min-height:0;overflow:auto;background:#111720;border-right:1px solid #29313e}
+.cc-pane h2{margin:0;padding:.85rem 1rem;border-bottom:1px solid #29313e;font:600 .78rem "Instrument Sans",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#9aa8ba}
+.cc-timeline-pane{grid-area:progress}
+.cc-canvas-pane{grid-area:canvas;display:flex;flex-direction:column;background:#080b10}
+.cc-inspector-pane{grid-area:components;border-right:0;border-left:1px solid #29313e}
+.cc-files-pane{grid-area:files;border-top:1px solid #29313e;border-right:0}
+.cc-canvas-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem 1rem;border-bottom:1px solid #252d39}
+.cc-canvas-tabs{display:flex;gap:.3rem}
+.cc-canvas-tabs button{border:1px solid #313d4d;border-radius:.4rem;background:#171f2a;color:#aab7c8;padding:.3rem .6rem;font-size:.72rem}
+.cc-canvas-tabs button[aria-selected="true"]{border-color:#38bdf8;color:#e5eaf2;background:#1c2936}
+.cc-canvas-tabs button[disabled]{opacity:.4;cursor:default}
+.cc-finding-err{color:#fb7185}
+.cc-finding-warn{color:#fbbf24}
+.cc-canvas-head strong{font:600 .8rem "Instrument Sans",sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#9aa8ba}
+.cicard-status-line{font:500 .8rem ui-monospace,Menlo,monospace;color:#c3cedb;text-align:right}
+.cc-canvas-stage{position:relative;display:grid;place-items:center;flex:1;min-height:200px;overflow:auto;background-color:#080b10;background-image:linear-gradient(#1b2330 1px,transparent 1px),linear-gradient(90deg,#1b2330 1px,transparent 1px);background-size:24px 24px}
+.cicard-preview{display:block;max-width:100%;max-height:100%;object-fit:contain;background:#0c1118}
+.cicard-preview[hidden]{display:none}
+.cc-loading{display:flex;align-items:center;gap:.7rem;padding:1rem;color:#91a0b3;font:500 .85rem ui-monospace,Menlo,monospace}
+.cc-loading[hidden]{display:none}
+.cc-spinner{width:1rem;height:1rem;border:2px solid #3a4655;border-top-color:#38bdf8;border-radius:50%;animation:spin .85s linear infinite}
+.cc-timeline{list-style:none;margin:0;padding:.7rem}
+.cc-event{display:grid;grid-template-columns:14px minmax(0,1fr);gap:.6rem;padding:.65rem .3rem;border-bottom:1px solid #222b36;color:#b8c2d0}
+.cc-event-mark{width:9px;height:9px;margin-top:.35rem;border:1px solid #667386;border-radius:50%}
+.cc-event[data-state="running"] .cc-event-mark{border-color:#38bdf8;box-shadow:0 0 0 4px #38bdf822;animation:pulse 1.4s infinite}
+.cc-event[data-state="done"] .cc-event-mark{border-color:#4ade80;background:#4ade80}
+.cc-event[data-state="error"] .cc-event-mark{border-color:#fb7185;background:#fb7185}
+.cc-event-title{font:600 .8rem "Instrument Sans",sans-serif;color:#e5eaf2}
+.cc-event-detail{margin-top:.2rem;color:#8f9caf;font-size:.74rem;overflow-wrap:anywhere}
+.cicard-data{display:flex;flex-direction:column;gap:.2rem;padding:.6rem .8rem}
+.cc-data{display:flex;flex-direction:column;gap:.25rem;margin:.35rem 0}
+.cc-row{display:flex;gap:.5rem;align-items:flex-start;font:400 .76rem/1.45 ui-monospace,Menlo,monospace}
+.cc-k{flex:1;min-width:0;color:#a8b5c5;overflow-wrap:anywhere}
+.cc-v{flex:none;color:#38bdf8}
+.cc-row .cc-state{color:#8f9caf;font-size:.68rem;text-transform:uppercase}
+.cc-chip{display:inline-flex;align-items:center;gap:.3rem;font:400 .72rem/1 ui-monospace,Menlo,monospace;padding:.4rem .55rem;border-radius:.4rem;border:1px solid #394453;color:#c5d0df;text-decoration:none}
+.cc-chip:hover{border-color:#38bdf8;color:#e5eaf2}
+.cc-files{display:flex;flex-wrap:wrap;gap:.4rem;padding:.7rem .8rem}
+.cc-empty{padding:1rem;color:#78869a;font-size:.8rem}
 
 @media (max-width:768px){
-  #thoughts-panel{display:none}
+  .panels{flex-direction:column;gap:.45rem}
+  #main-chat{flex:1 1 0;min-height:5rem}
+  #thoughts-panel{display:flex;flex:0 1 19dvh;height:19dvh;min-height:5rem}
+  #thoughts-panel[hidden]{display:none}
+  #cicard-panel{grid-template-rows:54px 48px minmax(0,1fr)}
+  .cc-workspace-header{padding:0 .65rem;gap:.5rem}
+  .cc-back{font-size:.76rem;padding:.4rem .5rem}
+  .cc-workspace-title span{max-width:38vw}
+  .cc-mobile-tabs{display:flex;gap:.3rem;padding:.35rem .5rem;background:#111720;border-bottom:1px solid #29313e}
+  .cc-mobile-tabs button{flex:1;min-width:0;border:1px solid #313d4d;border-radius:.4rem;background:#171f2a;color:#aab7c8;padding:.45rem .2rem;font-size:.7rem}
+  .cc-mobile-tabs button[aria-selected="true"]{border-color:#38bdf8;color:#e5eaf2;background:#1c2936}
+  .cc-workspace-grid{display:block;min-height:0}
+  .cc-workspace-grid>.cc-pane{display:none;height:100%;border:0}
+  #cicard-panel[data-mobile-pane="progress"] .cc-pane[data-cicard-pane="progress"],
+  #cicard-panel[data-mobile-pane="canvas"] .cc-pane[data-cicard-pane="canvas"],
+  #cicard-panel[data-mobile-pane="components"] .cc-pane[data-cicard-pane="components"],
+  #cicard-panel[data-mobile-pane="files"] .cc-pane[data-cicard-pane="files"]{display:flex;flex-direction:column}
+  .cc-canvas-stage{min-height:0}
 }
 </style>
+<link rel="stylesheet" href="./chrome%20ui/chrome-ui.css">
 </head>
 <body>
 <canvas id="aura" aria-hidden="true"></canvas>
@@ -234,7 +421,9 @@ body.dragging .box{box-shadow:0 0 0 1px rgba(56,189,248,.55),0 0 26px rgba(56,18
   <header>
     <span class="logo">aura</span>
     <button class="nav-btn" id="scrolltop" type="button" aria-label="Scroll to top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"></polyline></svg>Top</button>
+    <button class="nav-btn" id="taskbtn" type="button" aria-controls="tasks" aria-expanded="false">Tasks</button>
     <button class="agentic" id="actmode" type="button" aria-pressed="false"><span class="lbl">Agentic: off</span><span class="dot" aria-hidden="true"></span></button>
+    <button class="cicard-light" id="cicardlight" type="button" title="CiCard design workspace" aria-controls="cicard-panel" aria-expanded="false"><span class="cl-dot" aria-hidden="true"></span>CiCard</button>
     <button class="speak-toggle" id="speak" type="button" aria-pressed="false">Speak: off</button>
     <button class="speak-toggle" id="dictate" type="button" aria-pressed="false">Dictate: off</button>
   </header>
@@ -253,20 +442,85 @@ body.dragging .box{box-shadow:0 0 0 1px rgba(56,189,248,.55),0 0 26px rgba(56,18
 
   <div class="panels">
     <main id="main-chat" aria-live="polite"></main>
-    <div id="thoughts-panel">
+    <div id="thoughts-panel" hidden>
       <div class="thoughts-header">Thoughts</div>
-      <div id="thoughts-log">
-        <div class="thought-empty">Idle</div>
-      </div>
+      <div id="thoughts-log"></div>
     </div>
   </div>
+  <section id="cicard-panel" class="cc-workspace" aria-label="CiCard design workspace" hidden data-mobile-pane="canvas">
+    <header class="cc-workspace-header">
+      <button class="cc-back" id="cicard-close" type="button">← Chat</button>
+      <div class="cc-workspace-title"><strong>CiCard</strong><span id="cicard-goal">Design workspace</span></div>
+      <span class="cc-workspace-status" id="cicard-status">idle</span>
+    </header>
+    <nav class="cc-mobile-tabs" aria-label="CiCard workspace panels">
+      <button type="button" data-pane="progress" aria-selected="false">Progress</button>
+      <button type="button" data-pane="canvas" aria-selected="true">Canvas</button>
+      <button type="button" data-pane="components" aria-selected="false">Components</button>
+      <button type="button" data-pane="files" aria-selected="false">Files</button>
+    </nav>
+    <div class="cc-workspace-grid">
+      <aside class="cc-pane cc-timeline-pane" data-cicard-pane="progress">
+        <h2>Build progress</h2>
+        <ol class="cc-timeline" id="cicard-timeline" aria-live="polite"></ol>
+      </aside>
+      <main class="cc-pane cc-canvas-pane" data-cicard-pane="canvas">
+        <div class="cc-canvas-head"><strong>Design preview</strong><div class="cc-canvas-tabs" role="tablist" aria-label="Canvas view"><button type="button" data-view="board" aria-selected="true">Board</button><button type="button" data-view="schematic" aria-selected="false">Schematic</button></div><div class="cicard-status-line" id="cicard-line">Waiting for design request</div></div>
+        <div class="cc-canvas-stage" id="cicard-canvas-stage">
+          <div class="cc-loading" id="cicard-loading"><span class="cc-spinner" aria-hidden="true"></span><span id="cicard-loading-text">Waiting for the AI to send a design request</span></div>
+          <img class="cicard-preview" id="cicard-preview" alt="Generated design preview" hidden>
+        </div>
+      </main>
+      <aside class="cc-pane cc-inspector-pane" data-cicard-pane="components">
+        <h2>Components &amp; parameters</h2>
+        <div class="cicard-data" id="cicard-data"><div class="cc-empty">Requested components will appear here.</div></div>
+      </aside>
+      <section class="cc-pane cc-files-pane" data-cicard-pane="files">
+        <h2>Generated files</h2>
+        <div class="cc-files" id="cicard-files"><span class="cc-empty">Files appear after CiCard returns them.</span></div>
+      </section>
+    </div>
+  </section>
   <button class="jump" id="jump" type="button" hidden>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M19 12l-7 7-7-7"/></svg>
     Jump to latest
   </button>
 
   <section class="tasks" id="tasks">
-    <div style="font-weight:600;font-size:.9rem;color:var(--muted);padding-bottom:.5rem;border-bottom:1px solid var(--line);margin-bottom:.5rem">To-dos (● green done · ● red failed · ○ pending)</div>
+    <div class="tasks-head">
+      <div>
+        <div class="tasks-title">AI task plan</div>
+        <span class="tasks-summary" id="tasks-summary">Choose a view for your tasks</span>
+      </div>
+      <label>
+        <span class="sr-only">Task display style</span>
+        <select class="tasks-view" id="tasks-view" aria-label="Task display style">
+          <option value="auto">AI-selected styles</option>
+          <option value="cards">Cards</option>
+          <option value="minimal">Minimal</option>
+          <option value="checklist">Checklist</option>
+          <option value="numbered">Numbered steps</option>
+          <option value="timeline">Timeline</option>
+          <option value="kanban">Kanban cards</option>
+          <option value="table">Table rows</option>
+          <option value="pills">Status pills</option>
+          <option value="progress">Progress lines</option>
+          <option value="terminal">Terminal</option>
+          <option value="bento">Bento grid</option>
+          <option value="editorial">Editorial</option>
+          <option value="outline">Outline</option>
+          <option value="bands">Color bands</option>
+          <option value="icon">Icon list</option>
+          <option value="glass">Glass cards</option>
+          <option value="stepper">Stepper</option>
+          <option value="chips">Compact chips</option>
+          <option value="focus">Focus mode</option>
+          <option value="stripes">Striped rows</option>
+          <option value="compact">Compact list</option>
+          <option value="magazine">Magazine grid</option>
+        </select>
+      </label>
+    </div>
     <div id="tasklist"></div>
   </section>
 
@@ -292,6 +546,7 @@ body.dragging .box{box-shadow:0 0 0 1px rgba(56,189,248,.55),0 0 26px rgba(56,18
   </div>
 </div>
 
+<script src="./chrome%20ui/chrome-ui.js"></script>
 <script>
 (function(){
   var $=function(i){return document.getElementById(i)};
@@ -300,7 +555,8 @@ body.dragging .box{box-shadow:0 0 0 1px rgba(56,189,248,.55),0 0 26px rgba(56,18
   var history=[],busy=false,sample=null,mood="",hue=250,targetHue=250,speed=1,targetSpeed=1;
   var actionMode=store("aura:act")==="1",autoSteps=0;
   var speakMode=store("aura:speak")==="1",dictateMode=store("aura:dictate")==="1",dictateTimer=null;
-  var tasksPanel=document.getElementById("tasks"),taskList=document.getElementById("tasklist"),tasksVisible=false;
+  var tasksPanel=document.getElementById("tasks"),taskList=document.getElementById("tasklist"),tasksView=$("tasks-view"),tasksSummary=$("tasks-summary"),tasksVisible=false;
+  var taskShuffleTimer=null,taskPlanKey="",currentTaskView=null;
   var thoughtsLog=document.getElementById("thoughts-log");
 
   function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
@@ -490,12 +746,18 @@ body.dragging .box{box-shadow:0 0 0 1px rgba(56,189,248,.55),0 0 26px rgba(56,18
   function extractAsk(acc){var m=ASK_RE.exec(acc||"");if(!m)return null;try{return JSON.parse(m[1]);}catch(e){return null;}}
   function stripAsk(acc){return (acc||"").replace(/\u0004ASK\u0004[\s\S]*?\u0005/g,"");}
   var STEER_RE=/\u0006STEER\u0006([\s\S]*?)\u0007/g;
+  var CHROME_UI_RE=/\u0012CHROME_UI\u0012([\s\S]*?)\u0013/g;
   function extractSteers(acc){
     var out=[],m;STEER_RE.lastIndex=0;
     while((m=STEER_RE.exec(acc||""))){try{out.push(String(JSON.parse(m[1]).text||""));}catch(e){}}
     return out;
   }
   function stripSteers(acc){return (acc||"").replace(/\u0006STEER\u0006[\s\S]*?\u0007/g,"");}
+  function extractChromeUiEvents(acc){
+    var events=[],m;CHROME_UI_RE.lastIndex=0;
+    while((m=CHROME_UI_RE.exec(acc||""))){try{events.push({end:CHROME_UI_RE.lastIndex,data:JSON.parse(m[1])});}catch(e){}}
+    return events;
+  }
   function extractTasks(acc){var m,last=null;TASKS_RE.lastIndex=0;while((m=TASKS_RE.exec(acc))){try{last=JSON.parse(m[1]);}catch(e){}}return last;}
   function stripTasks(acc){return acc.replace(/\u0002TASKS\u0002[\s\S]*?\u0003/g,"");}
   var STEP_RE=/\u0008STEP\u0008([\s\S]*?)\u0009/g;
@@ -504,7 +766,15 @@ body.dragging .box{box-shadow:0 0 0 1px rgba(56,189,248,.55),0 0 26px rgba(56,18
     while((m=STEP_RE.exec(acc||""))){try{out.push(JSON.parse(m[1]));}catch(e){}}
     return out;
   }
-  function stripSteps(acc){return (acc||"").replace(/\u0008STEP\u0008[\s\S]*?\u0009/g,"");}
+  function stripSteps(acc){return (acc||"").replace(/\u0008STEP\u0008[\s\S]*?\u0009/g,"").replace(/\u0012CHROME_UI\u0012[\s\S]*?\u0013/g,"");}
+  function stripCicardProgress(acc){return (acc||"").replace(/\u0010CICARD_PROGRESS\u0010[\s\S]*?\u0011/g,"");}
+  function extractCicardEvents(acc){
+    var text=acc||"",events=[],m,progressRe=/\u0010CICARD_PROGRESS\u0010([\s\S]*?)\u0011/g,stepRe=/\u0008STEP\u0008([\s\S]*?)\u0009/g;
+    while((m=progressRe.exec(text))){try{events.push({start:m.index,end:progressRe.lastIndex,type:"progress",data:JSON.parse(m[1])});}catch(e){}}
+    while((m=stepRe.exec(text))){try{events.push({start:m.index,end:stepRe.lastIndex,type:"step",data:JSON.parse(m[1])});}catch(e){}}
+    events.sort(function(a,b){return a.start-b.start;});
+    return events;
+  }
 
   /* ---------- agent run ledger: plan list, then flat step rows ---------- */
   function fmtSize(n){
@@ -537,6 +807,7 @@ body.dragging .box{box-shadow:0 0 0 1px rgba(56,189,248,.55),0 0 26px rgba(56,18
     if(Array.isArray(b.events))return b.events.length+" events";
     if(Array.isArray(b.goals))return b.goals.length+" goals";
     if(Array.isArray(b.tasks))return b.tasks.length+" tasks";
+    if(Array.isArray(b.files))return b.files.length+(b.files.length===1?" file":" files");
     if(typeof b.returncode==="number")return b.returncode===0?"exit 0":"exit "+b.returncode;
     if(typeof b.bytes==="number")return fmtSize(b.bytes);
     if(typeof b.content==="string")return fmtSize(b.content.length);
@@ -554,9 +825,107 @@ body.dragging .box{box-shadow:0 0 0 1px rgba(56,189,248,.55),0 0 26px rgba(56,18
     st.meta=stepMeta(st);
     return st;
   }
+  var CICARD_TOOLS={pcb_design:1,electronic_system:1,building_model:1,compound_model:1,cicard_health:1,health:1,cicard_components:1,cicard_arch_components:1,cicard_studio:1};
+  var CICARD_LABELS={pcb_design:"PCB design",electronic_system:"Electronic system",building_model:"Building model",compound_model:"Compound model",cicard_health:"Cicard health",health:"Cicard health",cicard_components:"Electronic components",cicard_arch_components:"Architectural components",cicard_studio:"CiCard Studio"};
+  function isCicard(st,b){
+    if(CICARD_TOOLS[st.tool]||(b&&CICARD_TOOLS[b.tool]))return true;
+    return !!(b&&typeof b==="object"&&b.data&&Array.isArray(b.files)&&/cicard|pcb|building|compound|electronic/i.test(st.tool||""));
+  }
+  // Generated cicard files live on the cicard server (127.0.0.1:8099). Serve
+  // them over HTTP so previews/links work whether this page is opened via
+  // file:// or served by the backend (file:// subresources are blocked then).
+  function cicardFileUrl(p){
+    var s=String(p);
+    if(/^https?:\/\//i.test(s))return s;
+    var base=s.split("/").pop().split("\\").pop();
+    return "http://127.0.0.1:8099/preview/"+encodeURIComponent(base);
+  }
+  var cicardLit=false;
+  function lightCicard(){
+    var el=document.getElementById("cicardlight");if(!el)return;el.classList.add("on");
+    if(!cicardLit){
+      cicardLit=true;
+      var tn=el.childNodes[el.childNodes.length-1];
+      if(tn&&tn.nodeType===3)tn.textContent="Opening cicard…";
+      setTimeout(function(){var e2=document.getElementById("cicardlight");if(e2){var t2=e2.childNodes[e2.childNodes.length-1];if(t2&&t2.nodeType===3)t2.textContent="Cicard";}},2600);
+    }
+  }
+  function appendCicardComponents(target,components,title,state){
+    if(!Array.isArray(components))return;
+    var catalog=document.createElement("div");catalog.className="cc-data";
+    var heading=document.createElement("div");heading.className="cc-title";
+    heading.textContent=(title||"Library components")+" ("+components.length+")";catalog.appendChild(heading);
+    components.forEach(function(c){
+      if(typeof c==="string")c={name:c};
+      if(!c||typeof c!=="object")return;
+      var details=[c.category,c.footprint,c.value];
+      if(c.width_mm!=null&&c.height_mm!=null&&c.depth_mm!=null)details.push(c.width_mm+" × "+c.height_mm+" × "+c.depth_mm+" mm");
+      details=details.filter(function(v){return v!=null&&v!=="";});
+      var r=document.createElement("div");r.className="cc-row";
+      var name=document.createElement("span");name.className="cc-k";name.textContent=String(c.name||"component");
+      var info=document.createElement("span");info.className="cc-v";info.textContent=details.join(" · ");
+      var badge=document.createElement("span");badge.className="cc-state";badge.textContent=c.catalog_match===false?"unmatched":(state||"catalog");
+      r.appendChild(name);r.appendChild(info);r.appendChild(badge);catalog.appendChild(r);
+    });
+    target.appendChild(catalog);
+  }
+  function cicardCardEl(st,b){
+    var wrap=document.createElement("div");wrap.className="lrow-body cicard-card";
+    var data=(b&&b.data&&typeof b.data==="object")?b.data:{};
+    var files=(b&&Array.isArray(b.files))?b.files:[];
+    var tool=st.tool||(b&&b.tool)||"cicard";
+    var head=document.createElement("div");head.className="cc-head";
+    var ttl=document.createElement("span");ttl.className="cc-title";ttl.textContent="🔌 "+(CICARD_LABELS[tool]||tool);
+    var pill=document.createElement("span");pill.className="cc-pill "+(st.state==="error"?"err":"ok");pill.textContent=st.state==="error"?"failed":"done";
+    head.appendChild(ttl);head.appendChild(pill);wrap.appendChild(head);
+    if(tool==="cicard_health"||tool==="health"){var op=document.createElement("div");op.className="cc-opening";op.textContent="Opening cicard…";wrap.appendChild(op);}
+    if(b&&b.message){var m=document.createElement("div");m.className="cc-msg";m.textContent=String(b.message);wrap.appendChild(m);}
+    if(st.state==="error"&&b&&b.error){var e=document.createElement("div");e.className="cc-err";e.textContent=String(b.error);wrap.appendChild(e);}
+    var prev=data.preview_file||data.preview||null;
+    if(!prev){for(var i=0;i<files.length;i++){if(/\.(svg|png|jpe?g|webp)$/i.test(String(files[i]))){prev=files[i];break;}}}
+    if(prev){
+      var img=document.createElement("img");img.className="cc-preview";img.alt="Design preview";
+      img.src=cicardFileUrl(prev);
+      img.onerror=function(){img.style.display="none";};
+      wrap.appendChild(img);
+    }
+    var rows=document.createElement("div");rows.className="cc-data";
+    Object.keys(data).forEach(function(k){
+      if(k==="preview_file"||k==="preview"||k==="element_details"||k==="project"||k==="full_project"||k==="findings"||k==="board_preview_file"||k==="schematic_preview_file")return;
+      var v=data[k];if(v==null||v==="")return;
+      var r=document.createElement("div");r.className="cc-row";
+      var kk=document.createElement("span");kk.className="cc-k";kk.textContent=k;
+      var vv=document.createElement("span");vv.className="cc-v";
+      vv.textContent=(typeof v==="object")?JSON.stringify(v):String(v);
+      r.appendChild(kk);r.appendChild(vv);rows.appendChild(r);
+    });
+    if(rows.children.length)wrap.appendChild(rows);
+    if(Array.isArray(data.findings)&&data.findings.length){
+      var fwrap=document.createElement("div");fwrap.className="cc-data";
+      data.findings.forEach(function(f){
+        var fr=document.createElement("div");fr.className="cc-row";
+        var fk=document.createElement("span");fk.className="cc-k "+(f.level==="error"?"cc-finding-err":"cc-finding-warn");fk.textContent=(f.level==="error"?"✕ ":"⚠ ")+String(f.code||"finding");
+        var fv=document.createElement("span");fv.className="cc-v";fv.textContent=String(f.message||"");
+        fr.appendChild(fk);fr.appendChild(fv);fwrap.appendChild(fr);
+      });
+      wrap.appendChild(fwrap);
+    }
+    appendCicardComponents(wrap,b&&b.components);
+    if(files.length){
+      var fl=document.createElement("div");fl.className="cc-files";
+      files.forEach(function(f){
+        var s=String(f),base=s.split("/").pop().split("\\").pop();
+        var chip=document.createElement("span");chip.className="cc-chip";chip.title=s;chip.textContent=base;
+        fl.appendChild(chip);
+      });
+      wrap.appendChild(fl);
+    }
+    return wrap;
+  }
   function stepBodyEl(st){
     var wrap=document.createElement("div");wrap.className="lrow-body";
     var b=st.body;
+    if(b&&typeof b==="object"&&isCicard(st,b))return cicardCardEl(st,b);
     if(b&&typeof b==="object"){
       if(typeof b.stdout==="string"||typeof b.stderr==="string"){
         var pre=document.createElement("pre");
@@ -631,7 +1000,7 @@ body.dragging .box{box-shadow:0 0 0 1px rgba(56,189,248,.55),0 0 26px rgba(56,18
       var rows=document.createElement("div");rows.className="lrows";
       led.appendChild(plan);led.appendChild(rows);
       // Not attached yet: a plain reply has no steps and should show no ledger.
-      out._ld={led:led,planEl:plan,rowsEl:rows,steps:[],planKey:"",answerEl:null,answerText:""};
+      out._ld={led:led,planEl:plan,rowsEl:rows,steps:[],cicardEventEnd:0,chromeEventEnd:0,planKey:"",answerEl:null,answerText:""};
     }
     return out._ld;
   }
@@ -648,15 +1017,17 @@ body.dragging .box{box-shadow:0 0 0 1px rgba(56,189,248,.55),0 0 26px rgba(56,18
   function buildStepRow(st,index,ld){
     var row=document.createElement("div");row.className="lrow";row.dataset.state=st.state;
     var head=document.createElement("button");head.type="button";head.className="lrow-head";
-    head.setAttribute("aria-expanded","false");
+    var cic=isCicard(st,st.body);
+    head.setAttribute("aria-expanded",cic?"true":"false");
     var dot=document.createElement("span");dot.className="dot";
     var tool=document.createElement("span");tool.className="tool";tool.textContent=st.tool;
     var arg=document.createElement("span");arg.className="arg";arg.textContent=st.arg;
     var meta=document.createElement("span");meta.className="meta";meta.textContent=st.meta;
     head.appendChild(dot);head.appendChild(tool);head.appendChild(arg);head.appendChild(meta);
-    var body=stepBodyEl(st);body.hidden=true;
+    var body=stepBodyEl(st);body.hidden=!cic;
     head.onclick=function(){openOnly(ld,index);};
     row.appendChild(head);row.appendChild(body);
+    if(cic){lightCicard();setTimeout(function(){try{row.scrollIntoView({block:"nearest",behavior:"smooth"});}catch(e){}},0);}
     return row;
   }
   function renderPlan(ld,goals){
@@ -690,10 +1061,62 @@ body.dragging .box{box-shadow:0 0 0 1px rgba(56,189,248,.55),0 0 26px rgba(56,18
     ld.planEl.appendChild(ul);
   }
   /* ---------- thoughts panel (second chat area) ---------- */
+  var thoughtsActivityKinds=new Set();
+  function thoughtsSetVisible(visible){
+    var panel=document.getElementById("thoughts-panel");
+    if(panel)panel.hidden=!visible;
+  }
+  function thoughtsBeginTurn(){
+    thoughtsActivityKinds.clear();
+    if(!thoughtsLog)return;
+    var keep=[];
+    Array.prototype.forEach.call(thoughtsLog.children,function(child){
+      if((child.classList&&child.classList.contains("chrome-widget"))||child.dataset.widgetKind==="cicard")keep.push(child);
+    });
+    thoughtsLog.textContent="";
+    keep.forEach(function(child){thoughtsLog.appendChild(child);});
+    thoughtsSetVisible(keep.length>0);
+  }
+  function thoughtsMarkActivity(kind){
+    thoughtsActivityKinds.add(kind);
+    if(!thoughtsLog)return;
+    thoughtsSetVisible(true);
+    for(var i=thoughtsLog.children.length-1;i>=0;i--){
+      var child=thoughtsLog.children[i];
+      if(child.classList&&child.classList.contains("chrome-widget")&&!thoughtsActivityKinds.has("browser")){
+        if(window.AuraChromeUI)window.AuraChromeUI.hide();else child.remove();
+      }else if(child.dataset.widgetKind==="cicard"&&!thoughtsActivityKinds.has("cicard")){
+        child.remove();
+      }
+    }
+    if(!thoughtsActivityKinds.has("cicard"))cicardCloseAutoWorkspace();
+  }
+  function thoughtsPrepareWidgets(turn){
+    if(!thoughtsLog)return;
+    if(!turn.browser_expected&&window.AuraChromeUI)window.AuraChromeUI.hide();
+    if(!turn.cicard_expected)cicardCloseAutoWorkspace();
+    for(var i=thoughtsLog.children.length-1;i>=0;i--){
+      var child=thoughtsLog.children[i];
+      if(child.classList&&child.classList.contains("chrome-widget")&&!turn.browser_expected)child.remove();
+      else if(child.dataset.widgetKind==="cicard"&&!turn.cicard_expected)child.remove();
+    }
+    thoughtsSetVisible(!!thoughtsLog.querySelector(".chrome-widget,[data-widget-kind='cicard'],.thought-widget"));
+  }
   function thoughtsClear(){
     if(!thoughtsLog)return;
-    thoughtsLog.textContent="";
-    var e=document.createElement("div");e.className="thought-empty";e.textContent="Idle";thoughtsLog.appendChild(e);
+    if(window.AuraChromeUI){
+      if(thoughtsActivityKinds.has("browser"))window.AuraChromeUI.finish();
+      else window.AuraChromeUI.hide();
+    }
+    if(!thoughtsActivityKinds.has("cicard"))cicardCloseAutoWorkspace();
+    var kept=false;
+    for(var i=thoughtsLog.children.length-1;i>=0;i--){
+      var child=thoughtsLog.children[i];
+      if((child.classList&&child.classList.contains("chrome-widget")&&thoughtsActivityKinds.has("browser"))||
+        (child.dataset.widgetKind==="cicard"&&thoughtsActivityKinds.has("cicard"))){kept=true;continue;}
+      thoughtsLog.removeChild(child);
+    }
+    thoughtsSetVisible(kept);
   }
   function thoughtsThinking(text){
     if(!thoughtsLog)return;
@@ -709,6 +1132,7 @@ body.dragging .box{box-shadow:0 0 0 1px rgba(56,189,248,.55),0 0 26px rgba(56,18
   }
   function thoughtsWidget(title,html,state){
     if(!thoughtsLog)return;
+    thoughtsSetVisible(true);
     var empty=thoughtsLog.querySelector(".thought-empty");if(empty)empty.remove();
     var msg=document.createElement("div");msg.className="thought-msg";
     var bubble=document.createElement("div");bubble.className="thought-bubble thought-widget";
@@ -716,6 +1140,19 @@ body.dragging .box{box-shadow:0 0 0 1px rgba(56,189,248,.55),0 0 26px rgba(56,18
     var bodyEl=document.createElement("div");bodyEl.className="thought-body";bodyEl.innerHTML=html;
     var stateEl=document.createElement("div");stateEl.className="thought-state "+(state||"");stateEl.textContent=(state||"").charAt(0).toUpperCase()+(state||"").slice(1);
     bubble.appendChild(titleEl);bubble.appendChild(bodyEl);bubble.appendChild(stateEl);
+    msg.appendChild(bubble);thoughtsLog.insertBefore(msg,thoughtsLog.firstChild);
+  }
+  // Cicard steps get the full design card (with preview image) in the widget
+  // panel, so the electronics being built are visible in the chat page itself
+  // — not only in the full-screen CiCard workspace.
+  function thoughtsCicardWidget(st){
+    if(!thoughtsLog)return;
+    thoughtsSetVisible(true);
+    var empty=thoughtsLog.querySelector(".thought-empty");if(empty)empty.remove();
+    var msg=document.createElement("div");msg.className="thought-msg";
+    msg.dataset.widgetKind="cicard";
+    var bubble=document.createElement("div");bubble.className="thought-bubble thought-widget";
+    bubble.appendChild(cicardCardEl(st,st.body));
     msg.appendChild(bubble);thoughtsLog.insertBefore(msg,thoughtsLog.firstChild);
   }
   function buildStepWidgetBody(st){
@@ -730,24 +1167,310 @@ body.dragging .box{box-shadow:0 0 0 1px rgba(56,189,248,.55),0 0 26px rgba(56,18
     return parts.join("\n");
   }
 
+  var cicardAutoOpen=false,cicardRunHasError=false;
+  var CICARD_TOOL_LABELS={pcb_design:"PCB design",electronic_system:"Electronic system",building_model:"Enclosure model",compound_model:"Compound model",cicard_components:"Electronic component library",cicard_arch_components:"Architectural component library",cicard_studio:"CiCard Studio"};
+  var cicardView="board",cicardPreviews={board:null,schematic:null},cicardPreviewError=false;
+  function cicardApplyPreview(){
+    var img=document.getElementById("cicard-preview");if(!img)return;
+    var tabs=document.querySelectorAll(".cc-canvas-tabs button");
+    tabs.forEach(function(b){
+      b.setAttribute("aria-selected",b.dataset.view===cicardView?"true":"false");
+      if(b.dataset.view==="schematic")b.disabled=!cicardPreviews.schematic;
+    });
+    var path=cicardView==="schematic"?cicardPreviews.schematic:cicardPreviews.board;
+    if(path&&!cicardPreviewError){
+      img.src=cicardFileUrl(path);img.hidden=false;
+      img.onload=function(){document.getElementById("cicard-loading").hidden=true;};
+      img.onerror=function(){img.hidden=true;cicardCanvasMessage("CiCard returned a preview path that this view could not load. Use the generated file link.",false);};
+    }else{
+      img.hidden=true;img.removeAttribute("src");
+    }
+  }
+  function cicardOpenWorkspace(){
+    var panel=document.getElementById("cicard-panel");if(!panel)return;
+    panel.hidden=false;
+    var trigger=document.getElementById("cicardlight");if(trigger)trigger.setAttribute("aria-expanded","true");
+    lightCicard();
+  }
+  function cicardCloseAutoWorkspace(){
+    if(!cicardAutoOpen)return;
+    var panel=document.getElementById("cicard-panel");if(panel)panel.hidden=true;
+    var trigger=document.getElementById("cicardlight");if(trigger)trigger.setAttribute("aria-expanded","false");
+    cicardAutoOpen=false;
+  }
+  function cicardSetMobilePane(name){
+    var panel=document.getElementById("cicard-panel");if(!panel)return;
+    panel.dataset.mobilePane=name;
+    panel.querySelectorAll(".cc-mobile-tabs button").forEach(function(button){
+      button.setAttribute("aria-selected",button.dataset.pane===name?"true":"false");
+    });
+  }
+  function cicardTimelineAdd(title,detail,state){
+    var list=document.getElementById("cicard-timeline");if(!list)return;
+    if(state==="running")list.querySelectorAll(".cc-event[data-state='running']").forEach(function(row){row.dataset.state="done";});
+    var item=document.createElement("li");item.className="cc-event";item.dataset.state=state||"done";
+    var mark=document.createElement("span");mark.className="cc-event-mark";mark.setAttribute("aria-hidden","true");
+    var text=document.createElement("div");
+    var heading=document.createElement("div");heading.className="cc-event-title";heading.textContent=title;
+    text.appendChild(heading);
+    if(detail){var info=document.createElement("div");info.className="cc-event-detail";info.textContent=String(detail);text.appendChild(info);}
+    item.appendChild(mark);item.appendChild(text);list.appendChild(item);
+    item.scrollIntoView({block:"nearest"});
+  }
+  function cicardTimelineComplete(state,detail){
+    var list=document.getElementById("cicard-timeline");if(!list)return false;
+    var active=list.querySelectorAll(".cc-event[data-state='running']");
+    if(!active.length)return false;
+    var item=active[active.length-1];item.dataset.state=state||"done";
+    if(detail){var info=item.querySelector(".cc-event-detail");if(info)info.textContent=String(detail);}
+    return true;
+  }
+  function cicardSetStatus(text,state){
+    var el=document.getElementById("cicard-status");if(!el)return;
+    el.textContent=text;el.dataset.state=state||"";
+  }
+  function cicardCanvasMessage(text,loading){
+    var wrap=document.getElementById("cicard-loading"),label=document.getElementById("cicard-loading-text");
+    var spinner=wrap&&wrap.querySelector(".cc-spinner");
+    if(wrap)wrap.hidden=false;
+    if(label)label.textContent=text;
+    if(spinner)spinner.hidden=!loading;
+  }
+  function cicardInfo(target,key,value){
+    if(value==null||value==="")return;
+    var row=document.createElement("div");row.className="cc-row";
+    var label=document.createElement("span");label.className="cc-k";label.textContent=String(key);
+    var val=document.createElement("span");val.className="cc-v";val.textContent=(typeof value==="object")?JSON.stringify(value):String(value);
+    row.appendChild(label);row.appendChild(val);target.appendChild(row);
+  }
+  function cicardRequestedItems(tool,args){
+    if(tool==="pcb_design")return args.components||[];
+    if(tool==="building_model")return args.elements||[];
+    if(tool==="electronic_system")return args.subsystems||[];
+    if(tool==="compound_model"){
+      var refs=[];if(args.pcb_design_id)refs.push({name:"PCB "+args.pcb_design_id});if(args.enclosure_id)refs.push({name:"Enclosure "+args.enclosure_id});return refs;
+    }
+    if(tool==="cicard_studio"){
+      if(args.component&&typeof args.component==="object")return [args.component];
+      if(args.name)return [{name:args.name,footprint:args.footprint||"",category:args.category||""}];
+      if(args.net&&args.ref)return [{name:args.ref+" pin "+(args.pin||""),category:"net "+args.net}];
+      return [];
+    }
+    return [];
+  }
+  function cicardRenderRequested(tool,args){
+    var target=document.getElementById("cicard-data");if(!target)return;
+    target.textContent="";
+    var items=cicardRequestedItems(tool,args);
+    if(items.length)appendCicardComponents(target,items,"Requested items","requested");
+    else if(args.category)cicardInfo(target,"Category",args.category);
+    else target.textContent="CiCard request details will appear here.";
+    if(args.goal)cicardInfo(target,"Goal",args.goal);
+    if(args.constraints)cicardInfo(target,"Constraints",args.constraints);
+    if(args.size)cicardInfo(target,"Size",args.size);
+  }
+  function cicardRenderFiles(files){
+    var target=document.getElementById("cicard-files");if(!target)return;
+    target.textContent="";
+    if(!files||!files.length){var empty=document.createElement("span");empty.className="cc-empty";empty.textContent="No files returned for this step.";target.appendChild(empty);return;}
+    files.forEach(function(file){
+      var path=String(file),link=document.createElement("a");
+      link.className="cc-chip";link.href=cicardFileUrl(path);
+      link.target="_blank";link.rel="noopener";link.title=path;
+      link.textContent="↓ "+path.split("/").pop().split("\\").pop();target.appendChild(link);
+    });
+  }
+  function cicardProgress(tool,args){
+    args=args||{};
+    var panel=document.getElementById("cicard-panel");if(!panel)return;
+    if(tool==="planning"){
+      cicardAutoOpen=true;cicardRunHasError=false;
+      document.getElementById("cicard-timeline").textContent="";
+      var data=document.getElementById("cicard-data");data.textContent="";
+      var empty=document.createElement("div");empty.className="cc-empty";empty.textContent="Requested components will appear here.";data.appendChild(empty);
+      cicardRenderFiles([]);
+      cicardPreviews={board:null,schematic:null};cicardView="board";cicardPreviewError=false;cicardApplyPreview();
+      var img=document.getElementById("cicard-preview");img.hidden=true;img.removeAttribute("src");
+      var goal=document.getElementById("cicard-goal");if(goal)goal.textContent=args.goal||"Design workspace";
+      cicardOpenWorkspace();cicardSetMobilePane("canvas");
+      cicardSetStatus("planning","running");
+      document.getElementById("cicard-line").textContent="AI planning";
+      cicardCanvasMessage("AI is planning the request. The canvas will show actual geometry after CiCard returns it.",true);
+      cicardTimelineAdd("AI planning",args.goal||"", "running");
+      return;
+    }
+    if(cicardAutoOpen)cicardOpenWorkspace();
+    if(tool==="finished"){
+      cicardTimelineComplete(cicardRunHasError?"error":"done","AI response finished");
+      cicardTimelineAdd("AI response ready",cicardRunHasError?"Completed with a CiCard error":"Design response received",cicardRunHasError?"error":"done");
+      cicardSetStatus(cicardRunHasError?"finished with errors":"complete",cicardRunHasError?"error":"done");
+      document.getElementById("cicard-line").textContent=cicardRunHasError?"AI response finished with a CiCard error":"AI response complete";
+      return;
+    }
+    var label=CICARD_TOOL_LABELS[tool]||tool;
+    if(tool==="cicard_studio"&&args.operation)label="CiCard Studio · "+args.operation;
+    var count=cicardRequestedItems(tool,args).length;
+    var detail=args.goal||args.name||args.net||(count?count+" item"+(count===1?"":"s")+" requested":"");
+    cicardSetStatus("CiCard working","running");
+    document.getElementById("cicard-line").textContent="CiCard working · "+label;
+    cicardCanvasMessage("Waiting for the actual "+label.toLowerCase()+" result from CiCard.",true);
+    var img=document.getElementById("cicard-preview");img.hidden=true;img.removeAttribute("src");
+    cicardRenderRequested(tool,args);
+    cicardTimelineAdd(label,detail,"running");
+  }
+  function cicardShow(st){
+    var b=st.body||{},data=(b.data&&typeof b.data==="object")?b.data:{},files=Array.isArray(b.files)?b.files:[];
+    var isHealth=st.tool==="cicard_health"||st.tool==="health";
+    if(st.state==="error")cicardRunHasError=true;
+    if(isHealth){
+      var healthState=st.state==="error"?"error":"done";
+      cicardTimelineComplete(healthState,b.error||"CiCard responded");
+      cicardTimelineAdd("CiCard connection",st.state==="error"?(b.error||"Unavailable"):"Available",healthState);
+      cicardSetStatus(st.state==="error"?"unavailable":"planning",st.state==="error"?"error":"running");
+      document.getElementById("cicard-line").textContent=st.state==="error"?"CiCard unavailable; AI may continue":"CiCard online; AI is planning";
+      if(st.state==="error")cicardCanvasMessage("CiCard is unavailable. The chat can continue; generated geometry cannot be shown until CiCard responds.",false);
+      return;
+    }
+    var resultState=st.state==="error"?"error":"done";
+    if(!cicardTimelineComplete(resultState,b.error||b.message||st.summary))cicardTimelineAdd(CICARD_TOOL_LABELS[st.tool]||st.tool,b.error||b.message||st.summary,resultState);
+    if(st.state==="error"){
+      cicardRunHasError=true;cicardSetStatus("step failed","error");
+      cicardCanvasMessage(b.error||"CiCard could not complete this request.",false);
+    }else{
+      cicardSetStatus("result received","working");
+      document.getElementById("cicard-line").textContent=b.message||"CiCard returned a result";
+    }
+    var target=document.getElementById("cicard-data");
+    if(target){
+      if(Array.isArray(b.components)){
+        target.textContent="";appendCicardComponents(target,b.components,"Available components","available");
+      }else if(data.board&&Array.isArray(data.board.components)){
+        target.textContent="";cicardInfo(target,"Design ID",data.design_id);
+        cicardInfo(target,"Board size",data.board.board_outline_mm);
+        appendCicardComponents(target,data.board.components,"Generated board components","placed");
+      }else if(Array.isArray(data.elements)){
+        target.textContent="";cicardInfo(target,"Model ID",data.model_id);
+        cicardInfo(target,"Envelope (mm)",data.envelope_mm);
+        appendCicardComponents(target,Array.isArray(data.element_details)&&data.element_details.length?data.element_details:data.elements,"Generated model elements","included");
+      }else if(data.project_id&&data.project){
+        target.textContent="";
+        cicardInfo(target,"Project",data.project_id);
+        cicardInfo(target,"Revision",data.revision);
+        cicardInfo(target,"Operation",data.operation);
+        cicardInfo(target,"Goal",data.goal);
+        cicardInfo(target,"Components",data.component_count);
+        cicardInfo(target,"Nets",data.net_count);
+        cicardInfo(target,"Unresolved parts",data.unresolved_count);
+        if(data.erc)cicardInfo(target,"ERC errors/warnings",data.erc.errors+" / "+data.erc.warnings+" (rev "+data.erc.revision+")");
+        if(data.drc)cicardInfo(target,"DRC errors/warnings",data.drc.errors+" / "+data.drc.warnings+" (rev "+data.drc.revision+")");
+        if(Array.isArray(data.unrouted_nets)&&data.unrouted_nets.length)cicardInfo(target,"Unrouted nets",data.unrouted_nets.join(", "));
+        if(Array.isArray(data.routed_nets)&&data.routed_nets.length)cicardInfo(target,"Routed nets",data.routed_nets.join(", "));
+        if(Array.isArray(data.findings)&&data.findings.length){
+          data.findings.forEach(function(f){
+            cicardInfo(target,(f.level==="error"?"✕ ":"⚠ ")+String(f.code||"finding"),String(f.message||""));
+          });
+        }
+        if(Array.isArray(data.project.components)&&data.project.components.length)appendCicardComponents(target,data.project.components,"Project components","project");
+      }else{
+        Object.keys(data).forEach(function(key){
+          if(key==="board"||key==="elements"||key==="element_details"||key==="preview_file"||key==="preview"||key==="project"||key==="full_project"||key==="findings"||key==="board_preview_file"||key==="schematic_preview_file")return;
+          cicardInfo(target,key,data[key]);
+        });
+      }
+      if(Array.isArray(data.catalog_unmatched)&&data.catalog_unmatched.length)cicardInfo(target,"Unmatched",data.catalog_unmatched.join(", "));
+      if(Array.isArray(data.warnings)&&data.warnings.length)cicardInfo(target,"Warnings",data.warnings.join("; "));
+      if(b.error)cicardInfo(target,"Error",b.error);
+    }
+    if(files.length)cicardRenderFiles(files);
+    cicardPreviewError=(st.state==="error");
+    var boardPrev=data.board_preview_file||data.preview_file||data.preview||null;
+    if(!boardPrev)for(var i=0;i<files.length;i++)if(/\.(svg|png|jpe?g|webp)$/i.test(String(files[i]))){boardPrev=files[i];break;}
+    cicardPreviews.board=boardPrev;
+    if(data.schematic_preview_file)cicardPreviews.schematic=data.schematic_preview_file;
+    var anyPreview=cicardPreviews.board||cicardPreviews.schematic;
+    if(anyPreview&&st.state!=="error"){
+      cicardApplyPreview();
+    }else if(st.tool==="cicard_components"||st.tool==="cicard_arch_components"){
+      cicardCanvasMessage("Component catalog loaded. The canvas will show a design preview when one is generated.",false);
+    }else if(st.state!=="error"){
+      cicardApplyPreview();
+      cicardCanvasMessage("CiCard returned structured design data but no visual preview for this output.",false);
+    }
+  }
+  (function(){
+    var close=document.getElementById("cicard-close");
+    if(close)close.onclick=function(){
+      var panel=document.getElementById("cicard-panel");if(panel)panel.hidden=true;
+      var trigger=document.getElementById("cicardlight");if(trigger)trigger.setAttribute("aria-expanded","false");
+      cicardAutoOpen=false;
+    };
+    var trigger=document.getElementById("cicardlight");
+    if(trigger)trigger.onclick=cicardOpenWorkspace;
+    var panel=document.getElementById("cicard-panel");
+    if(panel)panel.querySelectorAll(".cc-mobile-tabs button").forEach(function(button){
+      button.onclick=function(){cicardSetMobilePane(button.dataset.pane);};
+    });
+    if(panel)panel.querySelectorAll(".cc-canvas-tabs button").forEach(function(button){
+      button.onclick=function(){
+        cicardView=button.dataset.view;
+        cicardApplyPreview();
+        if(!cicardPreviews[cicardView])cicardCanvasMessage("No "+cicardView+" preview for this revision yet.",false);
+      };
+    });
+  })();
+
   function renderProgress(out,acc,done){
     if(out.classList.contains("wait")){out.classList.remove("wait");out.textContent="";}
     out.className="msg ai";
     var ld=ledgerOf(out);
     var steps=extractSteps(acc);
+    var events=extractCicardEvents(acc);
+    for(var ei=0;ei<events.length;ei++){
+      var event=events[ei];if(event.end<=ld.cicardEventEnd)continue;
+      if(event.type==="progress"){
+        thoughtsMarkActivity("cicard");
+        cicardProgress(event.data.tool||"",event.data.arguments||{});
+      }
+      else{
+        var eventStep=normalizeStep(event.data);
+        if(isCicard(eventStep,eventStep.body)){
+          thoughtsMarkActivity("cicard");
+          cicardShow(eventStep);
+        }
+      }
+      ld.cicardEventEnd=event.end;
+    }
+    var chromeEvents=extractChromeUiEvents(acc);
+    for(var ci=0;ci<chromeEvents.length;ci++){
+      var chromeEvent=chromeEvents[ci];if(chromeEvent.end<=ld.chromeEventEnd)continue;
+      if(chromeEvent.data.phase==="turn_start")thoughtsPrepareWidgets(chromeEvent.data);
+      else{
+        thoughtsMarkActivity("browser");
+        if(window.AuraChromeUI)window.AuraChromeUI.onEvent(chromeEvent.data);
+      }
+      ld.chromeEventEnd=chromeEvent.end;
+    }
     var goalsNow=extractTasks(acc);
-    // Track steps for the thoughts panel only — do not draw ledger in the main chat area.
+    // Keep tool details in the thoughts panel and render the AI plan in the chat.
     if(steps.length>ld.steps.length){
       for(var i=ld.steps.length;i<steps.length;i++){
         var stn=normalizeStep(steps[i]);
         ld.steps.push(stn);
-        thoughtsWidget(stn.tool,buildStepWidgetBody(stn),stn.state);
-        thoughtsThinking("Running "+stn.tool+"…");
+        if(isCicard(stn,stn.body)){
+          thoughtsMarkActivity("cicard");
+          thoughtsCicardWidget(stn);
+        }else if(/^web_(navigate|buttons|click|type|text|close)$/.test(stn.tool)||stn.tool==="map_open"){
+          thoughtsMarkActivity("browser");
+        }else{
+          thoughtsMarkActivity("other");
+          thoughtsWidget(stn.tool,buildStepWidgetBody(stn),stn.state);
+        }
       }
       scrollToBottom();
     }
-    renderPlan(ld,extractTasks(acc));
-    var clean=stripSteps(stripTasks(acc));
+    renderPlan(ld,goalsNow);
+    if(tasksVisible&&goalsNow)renderTaskGoals(goalsNow);
+    var clean=stripCicardProgress(stripSteps(stripTasks(acc)));
     var idx=clean.indexOf(SEP);
     // Tools mode puts the answer after SEP; a plain reply is the whole stream.
     var answer=(idx>=0?clean.slice(idx+SEP.length):clean).trim();
@@ -762,7 +1485,7 @@ body.dragging .box{box-shadow:0 0 0 1px rgba(56,189,248,.55),0 0 26px rgba(56,18
       }
       thoughtsClear();
     } else if(steps.length||(goalsNow&&goalsNow.length)){
-      // While agentic work is ongoing: show only a working animation in the main chat area.
+      // Keep the chat responsive while the plan remains visible below.
       out.textContent="";
       var work=document.createElement("div");work.className="thought-bubble thought-think";
       var d1=document.createElement("span");d1.className="dot";
@@ -773,6 +1496,7 @@ body.dragging .box{box-shadow:0 0 0 1px rgba(56,189,248,.55),0 0 26px rgba(56,18
       out.appendChild(work);
       scrollToBottom();
     }
+    if(ld.planKey&&!ld.planEl.hidden&&!ld.led.isConnected){out.appendChild(ld.led);scrollToBottom();}
   }
 
   var ctl=null,lastUser="",lastImages=[],askOpen=false,queue=[],currentRun=null,steerQueue=[];
@@ -1091,7 +1815,7 @@ body.dragging .box{box-shadow:0 0 0 1px rgba(56,189,248,.55),0 0 26px rgba(56,18
     for(var n=0;n<staleNotes.length;n++)staleNotes[n].remove();
     var out=add("ai wait","listening…");
     thoughtsThinking("Thinking…");
-    thoughtsLog.textContent="";
+    thoughtsBeginTurn();
     var we=document.createElement("div");we.className="thought-empty";we.textContent="Idle";thoughtsLog.appendChild(we);
     steerQueue=[];
     currentRun=(typeof crypto!=="undefined"&&crypto.randomUUID)?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2));
@@ -1131,7 +1855,6 @@ body.dragging .box{box-shadow:0 0 0 1px rgba(56,189,248,.55),0 0 26px rgba(56,18
         var ai=acc.indexOf(SEP);
         var answer=(ai>=0?acc.slice(ai+SEP.length):acc).trim();
         renderProgress(out,acc,true);
-        thoughtsClear();
         out.className="msg ai";scrollToBottom();
         if(answer){history.push({role:"assistant",content:answer});addActions();}
         else{out.remove();}
@@ -1339,25 +2062,121 @@ body.dragging .box{box-shadow:0 0 0 1px rgba(56,189,248,.55),0 0 26px rgba(56,18
       add("msg note","Upcoming events:\n"+lines);
     }).catch(function(){add("msg note","Calendar unavailable.");});
   }
+  function setTaskView(view){
+    var views=taskList.querySelectorAll(".todo-group");
+    views.forEach(function(group){group.dataset.view=view;});
+    currentTaskView=view;
+    if(tasksView&&tasksView.value!==view)tasksView.value=view;
+  }
+  function applyAiTaskViews(){
+    taskList.querySelectorAll(".todo-group").forEach(function(group){group.dataset.view=group.dataset.aiView||"cards";});
+    currentTaskView=null;
+    if(tasksView)tasksView.value="auto";
+  }
+  function shuffleTaskView(){
+    if(!tasksVisible)return;
+    var groups=Array.prototype.slice.call(taskList.querySelectorAll(".todo-group"));
+    if(!groups.length)return;
+    var activeViews=groups.map(function(group){return group.dataset.view;});
+    var excludeView=currentTaskView||(activeViews.every(function(view){return view===activeViews[0];})?activeViews[0]:null);
+    var choices=Array.prototype.filter.call(tasksView.options,function(option){
+      return option.value!=="auto"&&option.value!==excludeView;
+    }).map(function(option){return option.value;});
+    if(!choices.length)return;
+    setTaskView(choices[Math.floor(Math.random()*choices.length)]);
+  }
+  function startTaskShuffle(){
+    if(!tasksVisible)return;
+    if(taskShuffleTimer)clearInterval(taskShuffleTimer);
+    taskShuffleTimer=setInterval(shuffleTaskView,5000);
+  }
+  function stopTaskShuffle(){
+    if(taskShuffleTimer){clearInterval(taskShuffleTimer);taskShuffleTimer=null;}
+  }
+  if(tasksView){
+    tasksView.value="auto";
+    tasksView.addEventListener("change",function(){
+      if(tasksView.value==="auto")applyAiTaskViews();
+      else setTaskView(tasksView.value);
+    });
+  }
+  function renderTaskGoals(goals){
+    if(!Array.isArray(goals)||!goals.length){
+      taskPlanKey="";
+      taskList.textContent="";
+      var empty=document.createElement("div");empty.className="todo-empty";empty.textContent="No plan yet. Turn on Agentic and ask Aura to handle a multi-step task.";
+      taskList.appendChild(empty);tasksSummary.textContent="Agentic mode creates live plans";return;
+    }
+    var nextPlanKey=JSON.stringify(goals.map(function(g){
+      return[g.goal,g.display_style,(Array.isArray(g.tasks)?g.tasks:[]).map(function(t){return t.id||t.text||t.title||"";})];
+    }));
+    var planChanged=nextPlanKey!==taskPlanKey;
+    taskPlanKey=nextPlanKey;
+    var total=0,done=0,failed=0,active=0;
+    taskList.textContent="";
+    goals.forEach(function(g){
+      var tasks=Array.isArray(g.tasks)?g.tasks:[];
+      var group=document.createElement("section");group.className="todo-group";
+      var aiView=tasksView&&Array.prototype.some.call(tasksView.options,function(option){return option.value===g.display_style;})?g.display_style:"cards";
+      group.dataset.aiView=aiView;
+      group.dataset.view=planChanged||currentTaskView===null?aiView:currentTaskView;
+      var groupHead=document.createElement("div");groupHead.className="todo-group-head";
+      var title=document.createElement("div");title.className="todo-goal";title.textContent=!g.goal||g.goal==="__ungrouped__"?"Tasks":g.goal;
+      var groupCount=document.createElement("span");groupCount.className="todo-count";
+      var meter=document.createElement("div");meter.className="todo-meter";meter.setAttribute("aria-hidden","true");
+      var meterFill=document.createElement("span");
+      var completed=tasks.filter(function(t){return t.status==="done"||t.status==="completed";}).length;
+      meterFill.style.width=(tasks.length?Math.round(completed/tasks.length*100):0)+"%";
+      meter.appendChild(meterFill);
+      var items=document.createElement("div");items.className="todo-items";items.setAttribute("role","list");
+      groupHead.appendChild(title);groupHead.appendChild(groupCount);
+      group.appendChild(groupHead);group.appendChild(meter);group.appendChild(items);
+      tasks.forEach(function(t){
+        var status=t.status||"pending";
+        if(status==="completed")status="done";
+        if(status==="running")status="in_progress";
+        var label=status==="in_progress"?"In progress":status.replace(/_/g," ");
+        var task=document.createElement("article");task.className="task";task.dataset.status=status;task.setAttribute("role","listitem");
+        if(status==="in_progress")task.classList.add("current");
+        var mark=document.createElement("span");mark.className="task-mark";mark.setAttribute("aria-hidden","true");
+        mark.textContent=status==="done"?"✓":status==="failed"||status==="blocked"?"!":status==="in_progress"?"•":"";
+        var copy=document.createElement("span");copy.className="task-copy";
+        var text=document.createElement("span");text.className="text";text.textContent=t.text||t.title||"Untitled task";
+        copy.appendChild(text);
+        var detailText=status==="failed"?(t.error||""):status==="done"?(t.result||""):"";
+        if(detailText){var detail=document.createElement("span");detail.className="task-detail";detail.textContent=detailText;copy.appendChild(detail);}
+        var meta=document.createElement("span");meta.className="meta";meta.textContent=label;
+        task.appendChild(mark);task.appendChild(copy);task.appendChild(meta);items.appendChild(task);
+        total++;
+        if(status==="done")done++;
+        else if(status==="failed"||status==="blocked")failed++;
+        else if(status==="in_progress")active++;
+      });
+      groupCount.textContent=completed+" / "+tasks.length+" done";
+      taskList.appendChild(group);
+    });
+    if(planChanged){
+      currentTaskView=null;
+      if(tasksView)tasksView.value="auto";
+    }
+    tasksSummary.textContent=total+" tasks · "+done+" done"+(active?", "+active+" in progress":"")+(failed?", "+failed+" need attention":"")+" · AI-picked; shuffles every 5 sec";
+  }
   async function fetchTasks(){
     try{
       var r=await fetch("http://127.0.0.1:8001/tasks/goals");var j=await r.json();
+      renderTaskGoals(j.ok&&Array.isArray(j.goals)?j.goals:[]);
+    }catch(e){
       taskList.textContent="";
-      if(!j.ok||!j.goals||!j.goals.length){taskList.textContent="No tasks yet.";return;}
-      j.goals.forEach(function(g){
-        var h=document.createElement("div");h.style.fontWeight="600";h.style.color="var(--muted)";h.style.fontSize=".85rem";h.style.margin=".75rem 0 .3rem";h.textContent=g.goal;taskList.appendChild(h);
-        g.tasks.forEach(function(t){
-          var d=document.createElement("div");d.className="task";
-          var dot=document.createElement("div");dot.className="dot "+(t.status||"pending");
-          var txt=document.createElement("div");txt.className="text";txt.textContent=t.text;
-          var meta=document.createElement("div");meta.className="meta";
-          var st=t.status||"pending";meta.textContent=st==="done"?"done · "+(t.result||"") : st==="failed"?"failed · "+(t.error||"") : "pending";
-          d.appendChild(dot);d.appendChild(txt);d.appendChild(meta);taskList.appendChild(d);
-        });
-      });
-    }catch(e){taskList.textContent="Tasks unavailable.";}
+      var error=document.createElement("div");error.className="todo-empty";error.textContent="Tasks are unavailable right now. Check that the Aura backend is running.";
+      taskList.appendChild(error);tasksSummary.textContent="Could not load the current plan";
+    }
   }
-  function toggleTasks(){tasksVisible=!tasksVisible;tasksPanel.classList.toggle("show",tasksVisible);if(tasksVisible)fetchTasks();}
+  function toggleTasks(){
+    tasksVisible=!tasksVisible;tasksPanel.classList.toggle("show",tasksVisible);
+    if($("taskbtn"))$("taskbtn").setAttribute("aria-expanded",String(tasksVisible));
+    if(tasksVisible)fetchTasks().then(startTaskShuffle);
+    else stopTaskShuffle();
+  }
   /* ---------- end voice ---------- */
 
   function submit(){

@@ -11,7 +11,7 @@ Actions (dispatched from automation.run_action):
 - task_complete   {task_id, result?}           -> mark done (green dot)
 - task_fail       {task_id, error?}            -> mark failed (red dot)
 - task_delete     {task_id}                    -> delete a task
-- task_plan       {goal, steps}                -> AI creates a plan of tasks for a goal
+- task_plan       {goal, steps, display_style}  -> AI creates a styled plan of tasks
 - task_goals      {}                           -> list all goals with their tasks
 """
 from __future__ import annotations
@@ -23,6 +23,11 @@ from typing import Any, Dict, List
 # Session-only store. Deliberately not backed by a file: tasks must not outlive
 # the process, otherwise old plans resurface as if the assistant remembered them.
 _TASKS: List[Dict[str, Any]] = []
+TASK_DISPLAY_STYLES = (
+    "cards", "minimal", "checklist", "numbered", "timeline", "kanban", "table",
+    "pills", "progress", "terminal", "bento", "editorial", "outline", "bands",
+    "icon", "glass", "stepper", "chips", "focus", "stripes", "compact", "magazine",
+)
 
 
 def _ok(**kw) -> Dict[str, Any]:
@@ -43,12 +48,20 @@ def _dump(data: List[Dict[str, Any]]) -> None:
     return None
 
 
+def reset_tasks() -> Dict[str, Any]:
+    """Clear tasks from the previous agent run."""
+    cleared = len(_TASKS)
+    _TASKS.clear()
+    return _ok(cleared=cleared)
+
+
 def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
 def add_task(a: Dict[str, Any]) -> Dict[str, Any]:
-    text = (a.get("text") or "").strip()
+    # Accept "task" as an alias for "text" (the local model often sends that).
+    text = ((a.get("text") or a.get("task") or a.get("title") or "") or "").strip()
     goal = (a.get("goal") or "").strip() or None
     if not text:
         return _err("task_add: 'text' required")
@@ -130,21 +143,32 @@ def list_goals(a: Dict[str, Any] = None) -> Dict[str, Any]:
     for t in tasks:
         g = t.get("goal") or "__ungrouped__"
         goals.setdefault(g, []).append(t)
-    out = [{"goal": g, "tasks": ts, "count": len(ts)} for g, ts in goals.items()]
+    out = [{
+        "goal": g,
+        "tasks": ts,
+        "count": len(ts),
+        "display_style": next((t.get("display_style") for t in ts if t.get("display_style")), None),
+    } for g, ts in goals.items()]
     return _ok(goals=out, count=len(out))
 
 
 def plan_tasks(a: Dict[str, Any]) -> Dict[str, Any]:
     goal = (a.get("goal") or "").strip()
     steps = a.get("steps") or []
+    display_style = a.get("display_style")
     if not goal:
         return _err("task_plan: 'goal' required")
     if not isinstance(steps, list) or not steps:
         return _err("task_plan: 'steps' must be a non-empty list of task descriptions")
+    if display_style is not None and display_style not in TASK_DISPLAY_STYLES:
+        return _err("task_plan: 'display_style' must be one of " + ", ".join(TASK_DISPLAY_STYLES))
     tasks = _load()
     created = []
     for step in steps:
-        text = (step or "").strip()
+        if isinstance(step, dict):
+            text = (step.get("text") or step.get("task") or step.get("title") or "").strip()
+        else:
+            text = (step or "").strip()
         if not text:
             continue
         task = {
@@ -154,6 +178,7 @@ def plan_tasks(a: Dict[str, Any]) -> Dict[str, Any]:
             "status": "pending",
             "result": None,
             "error": None,
+            "display_style": display_style,
             "created": _now_iso(),
             "updated": _now_iso(),
         }
